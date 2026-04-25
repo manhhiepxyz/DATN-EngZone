@@ -1,0 +1,253 @@
+/* 1. Claude Design System - English Zone */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Atmosphere */
+  --claude-parchment: #f5f4ed; /* Main Canvas */
+  --claude-ivory: #faf9f5;    /* Surfaces/Cards */
+  --claude-sand: #e8e6dc;     /* Hover/Active states */
+  --claude-cream: #f0eee6;    /* Borders */
+  
+  /* Text */
+  --claude-near-black: #141413; /* Primary Text */
+  --claude-olive-gray: #5e5d59; /* Secondary/Muted Text */
+  --claude-warm-charcoal: #4d4c48;
+  
+  /* Accents */
+  --claude-terracotta: #c96442; /* Primary CTA */
+  --claude-coral: #d97757;      /* Hover CTA */
+  --claude-crimson: #b53333;    /* Error/Urgent */
+  
+  /* Typography */
+  --font-serif: 'Merriweather', 'Georgia', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Global Assignments */
+  --bg-page: var(--claude-parchment);
+  --bg-surface: var(--claude-ivory);
+  --text-main: var(--claude-near-black);
+  --text-muted: var(--claude-olive-gray);
+  --border-color: var(--claude-cream);
+  
+  /* Element Plus Overrides */
+  --el-font-family: var(--font-sans);
+  --el-color-primary: var(--claude-terracotta);
+  --el-border-radius-base: 8px;
+  --el-bg-color: var(--claude-ivory);
+  --el-bg-color-page: var(--claude-parchment);
+  --el-text-color-primary: var(--claude-near-black);
+  --el-border-color: var(--claude-cream);
+}
+
+/* Warm Dark Mode */
+html.dark {
+  --claude-parchment: #1a1a19;
+  --claude-ivory: #242423;
+  --claude-sand: #323231;
+  --claude-cream: #2d2d2c;
+  
+  --claude-near-black: #f5f4ed;
+  --claude-olive-gray: #a3a19a;
+  --claude-warm-charcoal: #cdcac2;
+  
+  --claude-terracotta: #e07a5f;
+  --claude-coral: #eb8a6f;
+  
+  --bg-page: var(--claude-parchment);
+  --bg-surface: var(--claude-ivory);
+  --text-main: var(--claude-near-black);
+  --text-muted: var(--claude-olive-gray);
+  --border-color: var(--claude-cream);
+
+  --el-bg-color: var(--claude-ivory);
+  --el-bg-color-page: var(--claude-parchment);
+  --el-border-color: var(--claude-cream);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  height: 100%;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, .claude-serif, .font-serif {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--text-main);
+  /* Removed negative letter-spacing to prevent diacritic clipping */
+  letter-spacing: normal;
+  /* Increased line-height and added padding to ensure accents aren't cut off */
+  line-height: 1.4;
+  padding-top: 0.1em;
+  padding-bottom: 0.1em;
+}
+
+/* Claude Shadow System (Rings) */
+.claude-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--bg-page) 0px 0px 0px 0px, var(--border-color) 0px 0px 0px 1px;
+  transition: all 0.2s ease;
+}
+
+.claude-card:hover {
+  border-color: var(--claude-sand);
+  box-shadow: rgba(0, 0, 0, 0.05) 0px 4px 24px;
+}
+
+/* Custom Buttons */
+.claude-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 20px;
+  background: var(--claude-terracotta);
+  color: #faf9f5;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.claude-btn-primary:hover {
+  background: var(--claude-coral);
+  transform: translateY(-1px);
+}
+
+.claude-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 20px;
+  background: var(--claude-sand);
+  color: var(--claude-near-black);
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.claude-btn-secondary:hover {
+  background: #d1cfc5;
+}
+
+/* Form Inputs */
+/* Standard HTML Input / Textarea */
+input.claude-input,
+textarea.claude-input,
+select.claude-input {
+  background-color: var(--claude-parchment) !important;
+  border: 1px solid var(--claude-cream) !important;
+  border-radius: 12px !important;
+  padding: 10px 16px !important;
+  color: var(--claude-near-black) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  transition: all 0.2s ease !important;
+  outline: none !important;
+  width: 100%;
+  display: block;
+}
+
+input.claude-input:focus,
+textarea.claude-input:focus {
+  border-color: var(--claude-terracotta) !important;
+  box-shadow: 0 0 0 1px var(--claude-terracotta) !important;
+}
+
+/* Element Plus Input Overrides */
+/* Note: We apply the class 'claude-input' to el-input, but target the wrapper for styles */
+.el-input.claude-input {
+  --el-input-bg-color: var(--claude-parchment);
+  --el-input-border-color: var(--claude-cream);
+  --el-input-hover-border-color: var(--claude-terracotta);
+  --el-input-focus-border-color: var(--claude-terracotta);
+}
+
+.el-input.claude-input .el-input__wrapper {
+  background-color: var(--claude-parchment) !important;
+  box-shadow: 0 0 0 1px var(--claude-cream) inset !important;
+  border-radius: 12px !important;
+  padding: 8px 12px !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-input.claude-input .el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 1px var(--claude-terracotta) inset !important;
+}
+
+.el-input.claude-input .el-input__inner {
+  color: var(--claude-near-black) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+}
+
+/* Validation State (Error) */
+.el-form-item.is-error .el-input.claude-input .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--claude-crimson) inset !important;
+}
+
+.el-form-item__label {
+  font-weight: 600 !important;
+  color: var(--claude-near-black) !important;
+  margin-bottom: 6px !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--claude-sand);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--claude-cream);
+}
+
+/* Layout Utilities */
+.claude-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.claude-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 24px 0;
+}
+
+/* Element Plus Specific Overrides for Dialogs */
+.claude-el-confirm {
+  background-color: var(--claude-terracotta) !important;
+  border-color: var(--claude-terracotta) !important;
+}
+
+.claude-el-cancel {
+  background-color: var(--claude-sand) !important;
+  border-color: var(--claude-sand) !important;
+  color: var(--claude-near-black) !important;
+}
+

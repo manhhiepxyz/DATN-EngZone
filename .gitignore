@@ -1,0 +1,38 @@
+# Environment and secret files
+.env
+.env.*
+!.env.example
+
+# Local secret folders
+secrets/
+config/secrets/
+
+# Key/certificate files
+*.key
+*.pem
+*.p12
+*.jks
+
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+
+# Node / Vue
+node_modules/
+dist/
+.vite/
+build_error.txt
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*.DS_Store
+
+# Temporary files
+scratch/
+tmp/
