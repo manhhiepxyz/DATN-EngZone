@@ -114,7 +114,7 @@ public class WrongAnswerReviewService {
 
         boolean premiumUser = premiumCheckService.isPremium(userId);
         Question question = review.getQuestion();
-        
+
         QuestionResultDTO result;
         try {
             result = answerValidationService.validateAnswer(question, answer.getSelectedOptions(),
@@ -133,7 +133,8 @@ public class WrongAnswerReviewService {
         review.setLastUserAnswer(extractUserAnswer(answer));
 
         if (isCorrect) {
-            int currentConsecutive = review.getConsecutiveCorrectCount() == null ? 0 : review.getConsecutiveCorrectCount();
+            int currentConsecutive = review.getConsecutiveCorrectCount() == null ? 0
+                    : review.getConsecutiveCorrectCount();
             int nextConsecutive = currentConsecutive + 1;
             review.setConsecutiveCorrectCount(nextConsecutive);
 
@@ -183,25 +184,29 @@ public class WrongAnswerReviewService {
     }
 
     private Integer getRemainingAttempts(Long userId, boolean premiumUser) {
-        if (premiumUser) return null;
+        if (premiumUser)
+            return null;
         int limit = Math.max(freeReviewDailyLimit, 1);
         UserActivity activity = userService.getUserActivity(userId);
         LocalDate today = LocalDate.now();
         int usedToday = 0;
         if (activity.getWrongAnswerReviewLastDate() != null && today.equals(activity.getWrongAnswerReviewLastDate())) {
-            usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0 : activity.getWrongAnswerReviewCountToday();
+            usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0
+                    : activity.getWrongAnswerReviewCountToday();
         }
         return Math.max(0, limit - usedToday);
     }
 
     private void checkDailyLimit(Long userId, boolean premiumUser) {
-        if (premiumUser) return;
+        if (premiumUser)
+            return;
         int limit = Math.max(freeReviewDailyLimit, 1);
         UserActivity activity = userService.getUserActivity(userId);
         LocalDate today = LocalDate.now();
         int usedToday = 0;
         if (activity.getWrongAnswerReviewLastDate() != null && today.equals(activity.getWrongAnswerReviewLastDate())) {
-            usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0 : activity.getWrongAnswerReviewCountToday();
+            usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0
+                    : activity.getWrongAnswerReviewCountToday();
         }
         if (usedToday >= limit) {
             throw new PremiumRequiredException(String.format(
@@ -297,7 +302,8 @@ public class WrongAnswerReviewService {
                 .audioUrl(audioUrl)
                 .timeLimit(timeLimit)
                 .masteryLevel(review.getMasteryLevel() == null ? 0 : review.getMasteryLevel())
-                .consecutiveCorrectCount(review.getConsecutiveCorrectCount() == null ? 0 : review.getConsecutiveCorrectCount())
+                .consecutiveCorrectCount(
+                        review.getConsecutiveCorrectCount() == null ? 0 : review.getConsecutiveCorrectCount())
                 .build();
     }
 
@@ -330,22 +336,24 @@ public class WrongAnswerReviewService {
     public WrongAnswerHubDto getHubOverview(Long userId) {
         boolean isPremium = premiumCheckService.isPremium(userId);
         List<WrongAnswerSessionSummaryDto> sessions = getSessionSummaries(userId);
-        
+
         Integer remaining = null;
         Integer limit = null;
-        
+
         if (!isPremium) {
             limit = Math.max(freeReviewDailyLimit, 1);
             UserActivity activity = userService.getUserActivity(userId);
             LocalDate today = LocalDate.now();
-            
+
             int usedToday = 0;
-            if (activity.getWrongAnswerReviewLastDate() != null && today.equals(activity.getWrongAnswerReviewLastDate())) {
-                usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0 : activity.getWrongAnswerReviewCountToday();
+            if (activity.getWrongAnswerReviewLastDate() != null
+                    && today.equals(activity.getWrongAnswerReviewLastDate())) {
+                usedToday = activity.getWrongAnswerReviewCountToday() == null ? 0
+                        : activity.getWrongAnswerReviewCountToday();
             }
             remaining = Math.max(0, limit - usedToday);
         }
-        
+
         return WrongAnswerHubDto.builder()
                 .sessions(sessions)
                 .remainingDailyAttempts(remaining)
@@ -358,7 +366,7 @@ public class WrongAnswerReviewService {
     public List<WrongAnswerSessionSummaryDto> getSessionSummaries(Long userId) {
         Map<String, Long> pendingCounts = buildPendingCounts(userId);
         return java.util.Arrays.asList(ModuleType.values()).stream()
-                .filter(moduleType -> moduleType == ModuleType.GRAMMAR || moduleType == ModuleType.LISTENING)
+                .filter(moduleType -> moduleType == ModuleType.GRAMMAR || moduleType == ModuleType.LISTENING || moduleType == ModuleType.READING)
                 .map(moduleType -> {
                     long totalPending = pendingCounts.getOrDefault(moduleType.name(), 0L);
                     long totalResolved = getResolvedCountByModule(userId, moduleType);
@@ -379,7 +387,7 @@ public class WrongAnswerReviewService {
         if (page == 0) {
             checkDailyLimit(userId, premiumUser);
         }
-        
+
         size = Math.min(size, 30);
         long totalPending = reviewRepository.countByUser_IdAndStatusAndModuleType(userId,
                 WrongAnswerReviewStatus.PENDING, moduleType);
@@ -467,13 +475,16 @@ public class WrongAnswerReviewService {
                 .taskInstruction(taskInstruction)
                 .data(normalizedData)
                 .masteryLevel(review.getMasteryLevel() == null ? 0 : review.getMasteryLevel())
-                .consecutiveCorrectCount(review.getConsecutiveCorrectCount() == null ? 0 : review.getConsecutiveCorrectCount())
+                .consecutiveCorrectCount(
+                        review.getConsecutiveCorrectCount() == null ? 0 : review.getConsecutiveCorrectCount())
                 .build();
     }
 
     private String truncateQuestionText(String text) {
-        if (text == null) return "";
-        if (text.length() <= 200) return text;
+        if (text == null)
+            return "";
+        if (text.length() <= 200)
+            return text;
         return text.substring(0, 200) + "...";
     }
 

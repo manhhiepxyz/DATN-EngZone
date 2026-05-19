@@ -1,6 +1,7 @@
 package com.manhhiepxyz.englishlearning.dto.user.response;
 
 import com.manhhiepxyz.englishlearning.enums.AccountTier;
+import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -52,6 +53,9 @@ private UserRole role;
 
     @Schema(description = "Ngay het han premium")
     private LocalDateTime premiumExpireDate;
+
+    @Schema(description = "Trình độ tự chọn cho gợi ý lộ trình (A1–C2)")
+    private EnglishLevel englishLevel;
 
     @Schema(description = "Thá»i Ä‘iá»ƒm táº¡o tÃ i khoáº£n")
     private LocalDateTime createdAt;

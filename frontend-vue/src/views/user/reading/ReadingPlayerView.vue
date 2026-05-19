@@ -169,6 +169,9 @@
             <button v-if="nextLessonId" class="claude-btn-primary !py-3 !px-10 flex items-center gap-2" @click="goToNextLesson">
               Bài tiếp <el-icon><ArrowRight /></el-icon>
             </button>
+            <button v-if="nextTopicId && !nextLessonId" class="claude-btn-primary !py-3 !px-10 flex items-center gap-2" @click="goToNextTopic">
+              Chủ đề tiếp <el-icon><ArrowRight /></el-icon>
+            </button>
           </template>
 
           <template v-else>
@@ -186,7 +189,14 @@
     </template>
   </LearningSplitLayout>
 
-  <div v-else class="h-screen flex items-center justify-center bg-[#f5f4ed]">
+  <AIChatBox
+    v-if="!isLoading"
+    :lessonId="currentLesson?.id"
+    moduleType="READING"
+    :lessonTitle="currentLesson?.title"
+  />
+
+  <div v-if="isLoading" class="h-screen flex items-center justify-center bg-[#f5f4ed]">
     <div class="text-center">
       <el-icon class="is-loading text-[#c96442]" :size="48"><Loading /></el-icon>
       <p class="mt-6 text-[#87867f] font-serif italic text-lg">Đang chuẩn bị bài đọc...</p>
@@ -203,6 +213,7 @@ import LearningSplitLayout from '@/layouts/LearningSplitLayout.vue'
 import QuestionRenderer from '@/components/user/questions/QuestionRenderer.vue'
 import TaskGroupRenderer from '@/components/user/questions/TaskGroupRenderer.vue'
 import LevelUpgradeAlert from '@/components/user/shared/LevelUpgradeAlert.vue'
+import AIChatBox from '@/components/user/ai/AIChatBox.vue'
 import { ArrowLeft, ArrowRight, Loading, Reading } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -220,6 +231,8 @@ const standaloneQuestions = computed(
 )
 const lastResult = computed(() => readingStore.lastSubmitResult)
 const nextLessonId = computed(() => readingStore.lastSubmitResult?.nextLessonId)
+const nextTopicId = computed(() => readingStore.lastSubmitResult?.nextTopicId)
+const nextTopicName = computed(() => readingStore.lastSubmitResult?.nextTopicName)
 
 const totalQuestions = computed(() => {
   let count = standaloneQuestions.value.length
@@ -298,6 +311,13 @@ const switchLesson = (id) => {
 
 const goToNextLesson = () => {
   if (nextLessonId.value) switchLesson(nextLessonId.value)
+}
+
+const goToNextTopic = () => {
+  if (nextTopicId.value) {
+    isLoading.value = true
+    router.push({ name: 'user-reading-topic', params: { topicId: nextTopicId.value } })
+  }
 }
 
 // ✅ FIXED: Retry function

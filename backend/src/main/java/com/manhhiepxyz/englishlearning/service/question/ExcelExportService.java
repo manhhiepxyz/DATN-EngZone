@@ -3,6 +3,7 @@ package com.manhhiepxyz.englishlearning.service.question;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.manhhiepxyz.englishlearning.dto.question.response.QuestionResponseDTO;
+import com.manhhiepxyz.englishlearning.entity.payment.Transaction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -20,6 +22,60 @@ import java.util.List;
 public class ExcelExportService {
 
     private final ObjectMapper objectMapper;
+
+    /**
+     * ✅ Export transactions to Excel file
+     */
+    public ByteArrayInputStream exportTransactionsToExcel(List<Transaction> transactions) throws IOException {
+        String[] columns = {"ID", "Transaction Code", "User", "Email", "Amount", "Status", "Method", "Duration (Days)", "Created At"};
+
+        try (Workbook workbook = new XSSFWorkbook(); 
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Transactions");
+
+            // Header Style
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.BLUE_GREY.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            // Create Header Row
+            Row headerRow = sheet.createRow(0);
+            for (int col = 0; col < columns.length; col++) {
+                Cell cell = headerRow.createCell(col);
+                cell.setCellValue(columns[col]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Fill Data Rows
+            int rowIdx = 1;
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+            for (Transaction transaction : transactions) {
+                Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(transaction.getId());
+                row.createCell(1).setCellValue(transaction.getTransactionCode());
+                row.createCell(2).setCellValue(transaction.getUser() != null ? transaction.getUser().getUsername() : "N/A");
+                row.createCell(3).setCellValue(transaction.getUser() != null ? transaction.getUser().getEmail() : "N/A");
+                row.createCell(4).setCellValue(transaction.getAmount().doubleValue());
+                row.createCell(5).setCellValue(transaction.getStatus().name());
+                row.createCell(6).setCellValue(transaction.getPaymentMethod() != null ? transaction.getPaymentMethod().name() : "N/A");
+                row.createCell(7).setCellValue(transaction.getPremiumDurationDays());
+                row.createCell(8).setCellValue(transaction.getCreatedAt() != null ? transaction.getCreatedAt().format(formatter) : "");
+            }
+
+            // Auto-size columns
+            for (int i = 0; i < columns.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return new ByteArrayInputStream(out.toByteArray());
+        }
+    }
 
     /**
      * ✅ Export questions to Excel file (WITH 3 SHEETS: Questions + Guide + Examples)

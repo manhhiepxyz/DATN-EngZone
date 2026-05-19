@@ -164,6 +164,8 @@ public class QuestionService {
         return questions.stream()
                 .map(q -> {
                     QuestionResponseDTO dto = convertToDTO(q);
+                    // Populate items (especially for Matching) and shuffle options
+                    shuffleQuestionContent(dto);
                     dto.setCorrectAnswer(answerValidationService.getCorrectAnswer(q));
                     return dto;
                 })

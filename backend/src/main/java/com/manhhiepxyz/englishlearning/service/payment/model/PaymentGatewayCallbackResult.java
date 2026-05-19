@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PaymentGatewayCallbackResult {
     private String transactionCode;
+    private java.math.BigDecimal amount;
     private boolean success;
     private String gatewayTransactionId;
     private String responseCode;

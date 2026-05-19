@@ -200,6 +200,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         boolean shouldSkip =
+                !path.startsWith("/api/") ||
                 path.startsWith("/media/") ||
                 path.startsWith("/uploads/") ||
                 path.startsWith("/api/debug/audio/") ||
@@ -228,7 +229,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 path.contains("/webjars");
 
         if (shouldSkip) {
-            log.trace("Skipping JWT filter for public endpoint: {}", path);
+            log.trace("Skipping JWT filter for path: {}", path);
         } else {
             log.trace("Applying JWT filter for protected endpoint: {}", path);
         }

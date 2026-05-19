@@ -38,9 +38,12 @@ public class VnpayGatewayService implements PaymentProviderService {
         PaymentGatewayProperties.VnpayProperties vnpay = properties.getVnpay();
         validateConfig(vnpay);
 
-        // Dùng timezone GMT+7 (Việt Nam) như VNPay yêu cầu
-        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("Etc/GMT+7"));
+        // Dùng timezone Asia/Ho_Chi_Minh như VNPay yêu cầu
+        TimeZone vietnamTimeZone = TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
         SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMddHHmmss");
+        formatter.setTimeZone(vietnamTimeZone);
+
+        Calendar calendar = Calendar.getInstance(vietnamTimeZone);
         String vnpCreateDate = formatter.format(calendar.getTime());
         calendar.add(Calendar.MINUTE, vnpay.getExpireMinutes());
         String vnpExpireDate = formatter.format(calendar.getTime());
@@ -52,24 +55,25 @@ public class VnpayGatewayService implements PaymentProviderService {
         params.put("vnp_Amount", toGatewayAmount(transaction.getAmount()));
         params.put("vnp_CurrCode", vnpay.getCurrCode());
         params.put("vnp_TxnRef", transaction.getTransactionCode());
-        params.put("vnp_OrderInfo", transaction.getDescription());
-        params.put("vnp_OrderType", vnpay.getOrderType());
-        params.put("vnp_Locale", vnpay.getLocale());
+        params.put("vnp_OrderInfo", transaction.getTransactionCode());
+        params.put("vnp_OrderType", vnpay.getOrderType() != null ? vnpay.getOrderType() : "190000"); // Default to Education
+        params.put("vnp_Locale", vnpay.getLocale() != null ? vnpay.getLocale() : "vn");
         params.put("vnp_ReturnUrl", vnpay.getReturnUrl());
-        params.put("vnp_IpAddr", clientIp != null ? clientIp : "127.0.0.1");
+        params.put("vnp_IpAddr", (clientIp == null || clientIp.contains(":") || clientIp.equals("0:0:0:0:0:0:0:1")) ? "127.0.0.1" : clientIp);
         params.put("vnp_CreateDate", vnpCreateDate);
         params.put("vnp_ExpireDate", vnpExpireDate);
 
-        // Build query string để ký: key encode, value encode
-        String queryUrl = getPaymentURL(params, true);
-        // Build hash data: chỉ value encode, key KHÔNG encode
-        String hashData = getPaymentURL(params, false);
-        String secureHash = hmacSha512(vnpay.getHashSecret(), hashData);
+        // Build query string để redirect (Key & Value đều encode)
+        String queryUrl = getPaymentURL(params, true, true);
+        
+        // Build hash data (Chuẩn 2.1.0: Key giữ nguyên, Value PHẢI encode UTF-8 và thay + bằng %20)
+        String hashData = getPaymentURL(params, false, true);
+        String secureHash = hmacSha512(vnpay.getHashSecret(), hashData).toUpperCase();
 
-        // Ghép URL cuối cùng (KHÔNG thêm vnp_SecureHashType)
+        // Ghép URL cuối cùng
         String paymentUrl = vnpay.getPayUrl() + "?" + queryUrl + "&vnp_SecureHash=" + secureHash;
 
-        log.info("Created VNPAY payment URL for transaction {}", transaction.getTransactionCode());
+        log.info("Created VNPAY payment URL for transaction: {}, IP: {}", transaction.getTransactionCode(), params.get("vnp_IpAddr"));
 
         return PaymentGatewayInitiationResult.builder()
                 .paymentUrl(paymentUrl)
@@ -96,15 +100,34 @@ public class VnpayGatewayService implements PaymentProviderService {
             }
         });
 
-        // Khi verify, hash data dùng key không encode (chỉ value encode)
-        String hashData = getPaymentURL(paramsToVerify, false);
+        // Khi verify callback từ VNPay, các tham số cần được encode lại (chuẩn 2.1.0)
+        String hashData = getPaymentURL(paramsToVerify, false, true);
         String expectedHash = hmacSha512(vnpay.getHashSecret(), hashData);
+        
+        log.info("VNPAY Verification (Standard) - Transaction: {}, Expected: {}, Got: {}", 
+                rawParams.get("vnp_TxnRef"), expectedHash, secureHash);
+
+        // Fallback: Một số môi trường VNPay cũ dùng dấu + thay vì %20 cho khoảng trắng trong chữ ký
         if (!expectedHash.equalsIgnoreCase(secureHash)) {
-            throw new IllegalArgumentException("Invalid VNPAY signature");
+            String hashDataFallback = getPaymentURL(paramsToVerify, false, true, true);
+            String expectedHashFallback = hmacSha512(vnpay.getHashSecret(), hashDataFallback);
+            
+            if (expectedHashFallback.equalsIgnoreCase(secureHash)) {
+                log.info("VNPAY Verification (Fallback) - Success with + encoding");
+            } else {
+                log.error("VNPAY signature mismatch. Standard data: {}, Fallback data: {}", hashData, hashDataFallback);
+                throw new IllegalArgumentException("Invalid VNPAY signature");
+            }
+        }
+
+        BigDecimal amount = null;
+        if (rawParams.containsKey("vnp_Amount")) {
+            amount = new BigDecimal(rawParams.get("vnp_Amount")).divide(BigDecimal.valueOf(100));
         }
 
         return PaymentGatewayCallbackResult.builder()
                 .transactionCode(rawParams.get("vnp_TxnRef"))
+                .amount(amount)
                 .success("00".equals(rawParams.get("vnp_ResponseCode"))
                         && "00".equals(rawParams.get("vnp_TransactionStatus")))
                 .gatewayTransactionId(rawParams.get("vnp_TransactionNo"))
@@ -117,18 +140,31 @@ public class VnpayGatewayService implements PaymentProviderService {
 
     /**
      * Build query string theo chuẩn VNPay.
-     * encodeKey=true  → dùng khi ghép URL cuối (key + value đều encode)
-     * encodeKey=false → dùng khi tính hash (chỉ value encode, key giữ nguyên)
+     * encodeValue=true  → dùng khi ghép URL redirect
+     * encodeValue=false → dùng khi tính hash (với bản 2.1.0 mới nhất)
      */
-    private String getPaymentURL(Map<String, String> params, boolean encodeKey) {
+    private String getPaymentURL(Map<String, String> params, boolean encodeKey, boolean encodeValue) {
+        return getPaymentURL(params, encodeKey, encodeValue, false);
+    }
+
+    private String getPaymentURL(Map<String, String> params, boolean encodeKey, boolean encodeValue, boolean usePlusForSpace) {
         return params.entrySet().stream()
-                .filter(entry -> entry.getValue() != null && !entry.getValue().isEmpty())
+                .filter(entry -> entry.getKey() != null && entry.getValue() != null && !entry.getValue().isBlank())
                 .sorted(Map.Entry.comparingByKey())
-                .map(entry ->
-                        (encodeKey
-                                ? URLEncoder.encode(entry.getKey(), StandardCharsets.US_ASCII)
-                                : entry.getKey())
-                                + "=" + URLEncoder.encode(entry.getValue(), StandardCharsets.US_ASCII))
+                .map(entry -> {
+                    String key = entry.getKey();
+                    if (encodeKey) {
+                        key = URLEncoder.encode(key, StandardCharsets.UTF_8).replace("+", "%20");
+                    }
+                    
+                    String value = entry.getValue();
+                    if (encodeValue) {
+                        String encoded = URLEncoder.encode(value, StandardCharsets.UTF_8);
+                        value = usePlusForSpace ? encoded : encoded.replace("+", "%20");
+                    }
+                    
+                    return key + "=" + value;
+                })
                 .collect(Collectors.joining("&"));
     }
 
@@ -142,7 +178,7 @@ public class VnpayGatewayService implements PaymentProviderService {
     }
 
     private String toGatewayAmount(BigDecimal amount) {
-        return amount.multiply(BigDecimal.valueOf(100)).toBigIntegerExact().toString();
+        return amount.multiply(BigDecimal.valueOf(100)).setScale(0, java.math.RoundingMode.HALF_UP).toBigInteger().toString();
     }
 
     private String hmacSha512(String secret, String data) {

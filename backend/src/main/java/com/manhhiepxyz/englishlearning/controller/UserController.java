@@ -2,7 +2,9 @@ package com.manhhiepxyz.englishlearning.controller;
 
 import com.manhhiepxyz.englishlearning.dto.CustomApiResponse;
 import com.manhhiepxyz.englishlearning.dto.user.request.ChangePasswordRequest;
+import com.manhhiepxyz.englishlearning.dto.user.request.UpdateLearningLevelRequest;
 import com.manhhiepxyz.englishlearning.dto.user.request.UpdateUserRequest;
+import com.manhhiepxyz.englishlearning.service.ai.recommendation.AIRecommendationService;
 import com.manhhiepxyz.englishlearning.dto.user.response.UserActivityDto;
 import com.manhhiepxyz.englishlearning.dto.user.response.UserDashboardDto;
 import com.manhhiepxyz.englishlearning.dto.user.response.UserDetailDto;
@@ -72,6 +74,7 @@ public class UserController {
     private final StreakService streakService;
     private final UserDashboardService userDashboardService;
     private final ImageStorageService imageStorageService;
+    private final AIRecommendationService recommendationService;
 
     // =============== USER ENDPOINTS (For authenticated users) ===============
 
@@ -166,6 +169,30 @@ public class UserController {
      * ✅ Update user profile
      * PUT /api/users/me
      */
+    /**
+     * Cập nhật trình độ tự chọn cho gợi ý lộ trình (AI Advisor).
+     * PUT /api/users/me/learning-level
+     */
+    @PutMapping("/me/learning-level")
+    @Operation(summary = "Chọn trình độ cho gợi ý lộ trình", description = "Chỉ ảnh hưởng AI Advisor, không khóa bài học hay lộ trình khác")
+    public ResponseEntity<CustomApiResponse<UserDetailDto>> updateLearningLevel(
+            @RequestAttribute("userId") Long userId,
+            @Valid @RequestBody UpdateLearningLevelRequest request) {
+        try {
+            User updatedUser = userService.updateLearningLevel(userId, request.getEnglishLevel());
+            recommendationService.invalidateRecommendations(userId);
+            UserDetailDto dto = UserMapper.toDetailDto(updatedUser);
+            return ResponseEntity.ok(CustomApiResponse.success(dto,
+                    "Đã cập nhật trình độ " + request.getEnglishLevel() + " cho gợi ý lộ trình"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(CustomApiResponse.badRequest(e.getMessage()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(CustomApiResponse.notFound(e.getMessage()));
+        }
+    }
+
     @PutMapping("/me")
     @Operation(summary = "Cập nhật thông tin cá nhân", description = "User chỉ có thể cập nhật thông tin của chính mình")
     public ResponseEntity<CustomApiResponse<UserDetailDto>> updateCurrentUser(
@@ -173,6 +200,9 @@ public class UserController {
             @Valid @RequestBody UpdateUserRequest userDto) {
         try {
             User updatedUser = userService.updateUser(userId, userDto);
+            if (userDto.getEnglishLevel() != null) {
+                recommendationService.invalidateRecommendations(userId);
+            }
             UserDetailDto dto = UserMapper.toDetailDto(updatedUser);
             return ResponseEntity.ok(CustomApiResponse.success(dto, "Cập nhật người dùng thành công"));
         } catch (RuntimeException e) {

@@ -91,6 +91,17 @@ export const aiAPI = {
   getMetrics: () => {
     return api.get('/api/recommendations/metrics')
   },
+
+  // =========================================================================
+  // AI CHAT - STREAMING
+  // =========================================================================
+
+  streamChat: (message, lessonId, moduleType) => {
+    return api.post('/api/user/ai/chat', { message, lessonId, moduleType }, {
+      responseType: 'stream',
+      timeout: 120000,
+    })
+  },
 }
 
 export default aiAPI

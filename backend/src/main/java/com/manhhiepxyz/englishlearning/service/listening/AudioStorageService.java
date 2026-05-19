@@ -63,14 +63,11 @@ public class AudioStorageService {
 
         log.info("Audio uploaded: {} (Size: {} bytes)", targetPath, file.getSize());
 
-        // ✅ FIX 5: Trả về FULL URL
-        // OLD: return "/media/listening/lesson_" + lessonId + "/" + safeFilename;
-        // NEW: return "http://localhost:8080/media/listening/lesson_1/abc.mp3"
+        // ✅ FIX 5: Return RELATIVE path instead of FULL URL for better portability
         String relativePath = "/media/listening/lesson_" + lessonId + "/" + safeFilename;
-        String fullUrl = serverBaseUrl + relativePath;
-
-        log.info("Generated audio URL: {}", fullUrl);
-        return fullUrl;
+        
+        log.info("Generated relative audio path: {}", relativePath);
+        return relativePath;
     }
 
     /**

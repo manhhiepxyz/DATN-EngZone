@@ -19,9 +19,9 @@ public class OpenApiConfig {
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                    .title("English Zone API")
+                    .title("EngZone API")
                     .version("1.0")
-                    .description("API documentation for English Zone Application"))
+                    .description("API documentation for EngZone Application"))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
                 .components(new Components()
                     // Security Schemes
@@ -30,7 +30,6 @@ public class OpenApiConfig {
                         .scheme("bearer")
                         .bearerFormat("JWT")
                         .description("Enter your JWT token in the format: Bearer <token>"))
-                    
                     // Page Schemas cho Swagger UI
                     .addSchemas("PageGrammarTopicDTO", createPageSchema("GrammarTopicDTO"))
                     .addSchemas("PageGrammarLessonDTO", createPageSchema("GrammarLessonDTO"))

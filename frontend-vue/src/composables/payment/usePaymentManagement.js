@@ -6,24 +6,34 @@ export function usePaymentManagement() {
   // States
   const loading = ref(false)
   const submitting = ref(false)
-  const transactions = ref([])
+  const transactions = ref([]) // All fetched transactions
+  const totalFiltered = ref(0)
   const currentPage = ref(1)
   const pageSize = ref(20)
   const selectedTransaction = ref(null)
 
-  // Statistics
+  // Computed paginated data
+  const paginatedTransactions = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    const end = start + pageSize.value
+    return transactions.value.slice(start, end)
+  })
+
+  // Statistics (Absolute totals)
   const stats = reactive({
     totalTransactions: 0,
     successfulTransactions: 0,
     pendingTransactions: 0,
     failedTransactions: 0,
     successRate: 0,
+    totalRevenue: 0,
+    averageTransactionAmount: 0
   })
 
   // Filters
   const filters = reactive({
     status: null,
-    paymentMethod: null,
+
     transactionCode: null,
     startDate: null,
     endDate: null,
@@ -37,7 +47,7 @@ export function usePaymentManagement() {
 
   // Computed
   const totalPages = computed(() => {
-    return Math.ceil(stats.totalTransactions / pageSize.value)
+    return Math.ceil(totalFiltered.value / pageSize.value)
   })
 
   // Fetch all transactions
@@ -47,14 +57,14 @@ export function usePaymentManagement() {
       // Build filters for API
       const apiFilters = {}
       if (filters.status) apiFilters.status = filters.status
-      if (filters.paymentMethod) apiFilters.paymentMethod = filters.paymentMethod
+
       if (filters.transactionCode) apiFilters.transactionCode = filters.transactionCode
       if (filters.startDate) apiFilters.startDate = filters.startDate
       if (filters.endDate) apiFilters.endDate = filters.endDate
 
       const response = await paymentAPI.getAllTransactions(
-        currentPage.value - 1,
-        pageSize.value,
+        0, // Always fetch page 0
+        10000, // Fetch all data
         filters.sortBy || 'createdAt',
         filters.sortOrder || 'DESC',
         apiFilters
@@ -62,7 +72,7 @@ export function usePaymentManagement() {
       if (response.data.success) {
         const paginatedData = response.data.data
         transactions.value = paginatedData.content || []
-        stats.totalTransactions = paginatedData.totalElements || 0
+        totalFiltered.value = paginatedData.totalElements || 0
       } else {
         ElMessage.error('Lỗi khi tải danh sách giao dịch')
       }
@@ -77,7 +87,15 @@ export function usePaymentManagement() {
   // Fetch statistics
   const fetchStatistics = async () => {
     try {
-      const response = await paymentAPI.getStatistics()
+      // Build filters for API
+      const apiFilters = {}
+      if (filters.status) apiFilters.status = filters.status
+
+      if (filters.transactionCode) apiFilters.transactionCode = filters.transactionCode
+      if (filters.startDate) apiFilters.startDate = filters.startDate
+      if (filters.endDate) apiFilters.endDate = filters.endDate
+
+      const response = await paymentAPI.getStatistics(apiFilters)
       if (response.data.success) {
         Object.assign(stats, response.data.data)
       }
@@ -140,40 +158,70 @@ export function usePaymentManagement() {
   const exportData = async () => {
     submitting.value = true
     try {
-      const response = await paymentAPI.exportTransactions()
-      if (response.data.success) {
-        const exportData = response.data.data
-        // Prepare CSV content
-        const csvContent = [
-          ['Ngày xuất', 'Tổng giao dịch', 'Giao dịch thành công', 'Tổng doanh thu', 'Trung bình/GD'].join(','),
-          [
-            exportData.exportDate,
-            exportData.totalTransactions,
-            exportData.successfulTransactions,
-            exportData.totalRevenue,
-            exportData.averageTransactionAmount
-          ].join(',')
-        ].join('\n')
+      // Build filters for API
+      const apiFilters = {}
+      if (filters.status) apiFilters.status = filters.status
 
-        // Download CSV
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-        const link = document.createElement('a')
-        const url = URL.createObjectURL(blob)
-        link.setAttribute('href', url)
-        link.setAttribute('download', `transactions_${new Date().getTime()}.csv`)
-        link.style.visibility = 'hidden'
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
+      if (filters.transactionCode) apiFilters.transactionCode = filters.transactionCode
+      if (filters.startDate) apiFilters.startDate = filters.startDate
+      if (filters.endDate) apiFilters.endDate = filters.endDate
 
-        ElMessage.success('Xuất dữ liệu thành công')
-        exportDialogVisible.value = false
+      const response = await paymentAPI.exportTransactions(apiFilters)
+      
+      // Handle blob response
+      const blob = new Blob([response.data], { 
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+      })
+      
+      const link = document.createElement('a')
+      const url = window.URL.createObjectURL(blob)
+      link.href = url
+      
+      // Get filename from header if possible, otherwise use default
+      const contentDisposition = response.headers['content-disposition']
+      let filename = `transactions_${new Date().getTime()}.xlsx`
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename=(.+)/)
+        if (filenameMatch && filenameMatch.length > 1) {
+          filename = filenameMatch[1].replace(/["']/g, '')
+        }
       }
+      
+      link.setAttribute('download', filename)
+      document.body.appendChild(link)
+      link.click()
+      
+      // Cleanup
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(link)
+
+      ElMessage.success('Xuất dữ liệu thành công')
+      exportDialogVisible.value = false
     } catch (error) {
+      console.error('Export error:', error)
       ElMessage.error('Lỗi khi xuất dữ liệu')
     } finally {
       submitting.value = false
     }
+  }
+
+  // Handle manual status update (Admin)
+  const updateStatus = async (transactionId, status) => {
+    submitting.value = true
+    try {
+      const response = await paymentAPI.updateTransactionStatus(transactionId, status)
+      if (response.data.success) {
+        ElMessage.success(`Cập nhật trạng thái sang ${status} thành công`)
+        await fetchTransactions()
+        await fetchStatistics()
+        return true
+      }
+    } catch (error) {
+      ElMessage.error('Lỗi khi cập nhật trạng thái: ' + (error.response?.data?.message || error.message))
+    } finally {
+      submitting.value = false
+    }
+    return false
   }
 
   // Handle success callback
@@ -231,6 +279,7 @@ export function usePaymentManagement() {
     loading,
     submitting,
     transactions,
+    totalFiltered,
     currentPage,
     pageSize,
     selectedTransaction,
@@ -241,6 +290,7 @@ export function usePaymentManagement() {
 
     // Computed
     totalPages,
+    paginatedTransactions,
 
     // Methods
     fetchTransactions,
@@ -251,6 +301,7 @@ export function usePaymentManagement() {
     exportData,
     handlePaymentSuccess,
     handlePaymentFailed,
+    updateStatus,
     viewDetails,
     closeDetailDialog,
     initialize

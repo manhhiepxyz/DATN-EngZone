@@ -201,6 +201,18 @@ const router = createRouter({
           component: () => import('@/views/user/UpgradeView.vue'),
           meta: { title: 'Upgrade to Premium' },
         },
+        {
+          path: 'transactions',
+          name: 'user-transactions',
+          component: () => import('@/views/user/TransactionHistoryView.vue'),
+          meta: { title: 'Lịch sử giao dịch' },
+        },
+        {
+          path: 'payment-result',
+          name: 'payment-result',
+          component: () => import('@/views/user/PaymentResultView.vue'),
+          meta: { title: 'Kết quả thanh toán' },
+        },
       ],
     },
 
@@ -284,6 +296,12 @@ const router = createRouter({
           name: 'admin-level-assessment',
           component: () => import('@/views/admin/LevelAssessmentAdminView.vue'),
           meta: { title: 'Level Assessment Management' },
+        },
+        {
+          path: 'flashcards',
+          name: 'admin-flashcards',
+          component: () => import('@/views/admin/flashcard/FlashcardManagementView.vue'),
+          meta: { title: 'Flashcard Vocabulary Management' },
         },
       ],
     },

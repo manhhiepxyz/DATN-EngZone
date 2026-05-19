@@ -6,6 +6,7 @@ import com.manhhiepxyz.englishlearning.entity.user.User;
 import com.manhhiepxyz.englishlearning.entity.user.UserActivity;
 import com.manhhiepxyz.englishlearning.entity.user.UserStats;
 import com.manhhiepxyz.englishlearning.enums.AccountTier;
+import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.ParentType;
 import com.manhhiepxyz.englishlearning.exception.InvalidCredentialsException;
 import com.manhhiepxyz.englishlearning.exception.ResourceNotFoundException;
@@ -85,8 +86,29 @@ public class UserService {
     public User updateUser(Long id, UpdateUserRequest updateUserRequest) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
-        user.setFullName(updateUserRequest.getFullName());
-        user.setAvatarUrl(updateUserRequest.getAvatarUrl());
+        if (updateUserRequest.getFullName() != null) {
+            user.setFullName(updateUserRequest.getFullName());
+        }
+        if (updateUserRequest.getAvatarUrl() != null) {
+            user.setAvatarUrl(updateUserRequest.getAvatarUrl());
+        }
+        if (updateUserRequest.getEnglishLevel() != null) {
+            user.setEnglishLevel(updateUserRequest.getEnglishLevel());
+        }
+        return userRepository.save(user);
+    }
+
+    /**
+     * Cập nhật trình độ tự chọn — chỉ ảnh hưởng pool gợi ý AI Advisor, không khóa lộ trình học.
+     */
+    public User updateLearningLevel(Long id, EnglishLevel englishLevel) {
+        if (englishLevel == null) {
+            throw new IllegalArgumentException("Trình độ không hợp lệ");
+        }
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại"));
+        user.setEnglishLevel(englishLevel);
+        log.info("User {} set learning level for recommendations: {}", id, englishLevel);
         return userRepository.save(user);
     }
 

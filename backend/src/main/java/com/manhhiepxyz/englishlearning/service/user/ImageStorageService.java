@@ -53,9 +53,9 @@ public class ImageStorageService {
         }
 
         log.info("Avatar uploaded: {} (Size: {} bytes)", targetPath, file.getSize());
-
-        String relativePath = "/media/avatars/" + safeFilename;
-        return serverBaseUrl + relativePath;
+        
+        // ✅ Return relative path instead of full URL
+        return "/media/avatars/" + safeFilename;
     }
 
     private void validateImageFile(MultipartFile file) {

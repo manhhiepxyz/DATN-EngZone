@@ -102,7 +102,8 @@ const masteryPercentage = computed(() => {
 
 .topic-card:hover {
   transform: translateY(-4px);
-  border-color: #c96442;
+  border-color: var(--claude-terracotta);
+  box-shadow: 0 12px 28px rgba(201, 100, 66, 0.1);
 }
 
 .topic-header {
@@ -122,9 +123,9 @@ const masteryPercentage = computed(() => {
 }
 
 .due-badge {
-  background: #faf9f5;
-  border: 1px solid #c96442;
-  color: #c96442;
+  background: color-mix(in srgb, var(--claude-terracotta) 12%, var(--claude-ivory));
+  border: 1px solid color-mix(in srgb, var(--claude-terracotta) 35%, var(--claude-cream));
+  color: var(--claude-terracotta);
   font-size: 10px;
   font-weight: 700;
   padding: 2px 6px;
@@ -175,7 +176,7 @@ const masteryPercentage = computed(() => {
 }
 
 .stat-value.highlight {
-  color: #c96442;
+  color: var(--claude-terracotta);
 }
 
 .progress-bar-track {
@@ -189,7 +190,7 @@ const masteryPercentage = computed(() => {
 
 .progress-bar-fill {
   height: 100%;
-  background: #c96442;
+  background: var(--claude-terracotta);
   border-radius: 99px;
   transition: width 1s ease;
 }

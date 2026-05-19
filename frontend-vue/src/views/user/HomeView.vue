@@ -67,7 +67,7 @@
           <section class="content-section flashcard-highlight">
             <div class="section-header">
               <div class="section-header-left">
-                <span class="section-icon">🃏</span>
+                <span class="section-icon">📒</span>
                 <div>
                   <h2 class="section-title">Sổ tay Flashcard</h2>
                   <p class="section-subtitle">Phương pháp lặp lại ngắt quãng (SRS)</p>
@@ -106,10 +106,10 @@
           <section class="content-section">
             <div class="section-header">
               <div class="section-header-left">
-                <span class="section-icon">🤖</span>
+                <span class="section-icon">🧭</span>
                 <div>
                   <h2 class="section-title">Lộ trình được đề xuất</h2>
-                  <p class="section-subtitle">AI phân tích và gợi ý bài học phù hợp</p>
+                  <p class="section-subtitle">Hệ thống phân tích và gợi ý bài học phù hợp</p>
                 </div>
               </div>
             </div>
@@ -124,7 +124,7 @@
           <section v-if="hasAnySkillProgress" class="content-section">
             <div class="section-header">
               <div class="section-header-left">
-                <span class="section-icon">📊</span>
+                <span class="section-icon">👨‍💻</span>
                 <div>
                   <h2 class="section-title">Kỹ năng</h2>
                   <p class="section-subtitle">Tiến độ theo từng phần</p>

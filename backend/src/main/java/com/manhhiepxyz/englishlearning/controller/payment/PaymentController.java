@@ -9,7 +9,6 @@ import com.manhhiepxyz.englishlearning.exception.ResourceNotFoundException;
 import com.manhhiepxyz.englishlearning.security.UserPrincipal;
 import com.manhhiepxyz.englishlearning.service.payment.PaymentService;
 import com.manhhiepxyz.englishlearning.service.payment.model.PaymentGatewayCallbackResult;
-import com.manhhiepxyz.englishlearning.service.payment.provider.MomoGatewayService;
 import com.manhhiepxyz.englishlearning.service.payment.provider.VnpayGatewayService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,7 +43,6 @@ public class PaymentController {
 
     private final PaymentService paymentService;
     private final VnpayGatewayService vnpayGatewayService;
-    private final MomoGatewayService momoGatewayService;
 
     // ===================== PUBLIC =====================
 
@@ -95,6 +93,17 @@ public class PaymentController {
         return ResponseEntity.ok(CustomApiResponse.success(dtos));
     }
 
+    @PostMapping("/transactions/{transactionCode}/cancel")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Cancel pending transaction", description = "Huy giao dich dang cho, chuyen sang trang thai that bai")
+    public ResponseEntity<CustomApiResponse<TransactionDto>> cancelTransaction(
+            @PathVariable String transactionCode,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+
+        TransactionDto dto = paymentService.cancelUserTransaction(transactionCode, currentUser.getId());
+        return ResponseEntity.ok(CustomApiResponse.success(dto, "Da huy giao dich"));
+    }
+
     // ===================== GATEWAY CALLBACKS (IPN) =====================
 
     @GetMapping("/callback/vnpay/ipn")
@@ -116,17 +125,7 @@ public class PaymentController {
         }
     }
 
-    @PostMapping("/callback/momo/ipn")
-    @Operation(summary = "MoMo IPN callback", description = "Server-to-server callback từ MoMo")
-    public ResponseEntity<Void> handleMomoIpn(@RequestBody Map<String, Object> payload) {
-        try {
-            PaymentGatewayCallbackResult callback = momoGatewayService.verifyIpn(payload);
-            paymentService.processGatewayCallback(callback);
-        } catch (Exception e) {
-            log.error("MoMo IPN error", e);
-        }
-        return ResponseEntity.noContent().build();
-    }
+
 
     // ===================== ADMIN MANUAL OVERRIDE =====================
 

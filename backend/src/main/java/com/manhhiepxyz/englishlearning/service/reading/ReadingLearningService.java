@@ -84,6 +84,11 @@ public class ReadingLearningService extends BaseLearningService<ReadingLesson, U
     }
 
     @Override
+    protected boolean isTopicActive(ReadingLesson l) {
+        return l.getTopic() != null && Boolean.TRUE.equals(l.getTopic().getIsActive());
+    }
+
+    @Override
     protected UserReadingProgress createNewProgressInstance(Long userId, ReadingLesson lesson) {
         User user = userRepository.getReferenceById(userId);
         UserReadingProgress p = new UserReadingProgress();
@@ -114,7 +119,7 @@ public class ReadingLearningService extends BaseLearningService<ReadingLesson, U
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         List<ReadingLesson> allLessons = lessonRepository.findAllByTopicIdOrderByOrderIndexAsc(lesson.getTopic().getId());
-        validateLessonAccess(lesson, allLessons, userId,
+        validateUserLessonAccess(lesson, allLessons, userId,
                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
         // 🔥 Dùng hàm chung Base
@@ -124,6 +129,7 @@ public class ReadingLearningService extends BaseLearningService<ReadingLesson, U
                 lesson.getId(), lesson.getTitle(),
                 res.totalQuestions(), res.correctCount(), res.totalScore(), res.scorePercentage(),
                 res.isPassed(), res.pointsEarned(), res.hasUnlockedNext(), res.nextLessonId(),
+                res.nextTopicId(), res.nextTopicName(),
                 res.results());
     }
 
@@ -177,7 +183,7 @@ public class ReadingLearningService extends BaseLearningService<ReadingLesson, U
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         List<ReadingLesson> allLessons = lessonRepository.findAllByTopicIdOrderByOrderIndexAsc(lesson.getTopic().getId());
-        validateLessonAccess(lesson, allLessons, userId,
+        validateUserLessonAccess(lesson, allLessons, userId,
                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
         ReadingLessonDTO dto = ReadingLessonDTO.builder()

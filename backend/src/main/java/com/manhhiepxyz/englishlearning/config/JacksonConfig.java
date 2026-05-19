@@ -1,6 +1,7 @@
 package com.manhhiepxyz.englishlearning.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.jsontype.NamedType;
@@ -48,7 +49,10 @@ public class JacksonConfig {
                 .modules(new JavaTimeModule())
                 
                 // Use ISO-8601 format for dates (not timestamps)
-                .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .featuresToDisable(
+                    SerializationFeature.WRITE_DATES_AS_TIMESTAMPS,
+                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES
+                )
                 
                 .build();
         

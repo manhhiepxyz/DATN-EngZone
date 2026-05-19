@@ -24,7 +24,7 @@ public class EmailService {
     @Value("${spring.mail.username}")
     private String fromEmail;
 
-    @Value("${app.name:English Zone App}")
+    @Value("${app.name:EngZone App}")
     private String appName;
 
     @Value("${app.frontend.url:http://localhost:5173}")

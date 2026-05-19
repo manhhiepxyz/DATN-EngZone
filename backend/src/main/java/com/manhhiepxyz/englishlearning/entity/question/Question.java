@@ -113,7 +113,7 @@ public class Question {
      */
     private Class<? extends QuestionData> getDataClass() {
         return switch (questionType) {
-            case MULTIPLE_CHOICE, TRUE_FALSE, COMPLETE_CONVERSATION ->
+            case MULTIPLE_CHOICE, TRUE_FALSE, COMPLETE_CONVERSATION, READING_COMPREHENSION, LISTENING_COMPREHENSION ->
                 CreateMultipleChoiceDTO.class;
 
             case FILL_BLANK, VERB_FORM, TEXT_ANSWER ->

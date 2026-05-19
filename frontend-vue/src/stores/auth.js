@@ -176,6 +176,23 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    /** Trình độ tự chọn — chỉ dùng cho AI Advisor */
+    async updateLearningLevel(englishLevel) {
+      const toast = useToast()
+      try {
+        const response = await userAPI.updateLearningLevel(englishLevel)
+        const updatedBase = response.data.data
+        const currentData = this.currentUser || {}
+        const newProfile = { ...currentData, ...updatedBase }
+        this.updateLocalState(newProfile)
+        toast.success(`Đã chọn trình độ ${englishLevel} cho gợi ý lộ trình`)
+        return newProfile
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Không thể cập nhật trình độ')
+        throw error
+      }
+    },
+
     async changePassword(data) {
       const toast = useToast()
       try {

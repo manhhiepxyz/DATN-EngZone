@@ -2,9 +2,9 @@
   <div class="w-full h-full overflow-auto">
     <div class="max-w-7xl mx-auto p-4 sm:p-5 lg:p-6">
       <!-- Hero Section -->
-      <div class="bg-gradient-to-r from-gray-800 to-gray-900 rounded-2xl p-6 sm:p-8 mb-6 sm:mb-8 text-white shadow-lg">
+      <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-800 rounded-2xl p-6 sm:p-8 mb-6 sm:mb-8 text-white shadow-lg">
         <h1 class="text-2xl sm:text-3xl font-bold mb-2">Admin Dashboard 🛡️</h1>
-        <p class="text-sm sm:text-base text-gray-300">
+        <p class="text-sm sm:text-base text-indigo-100">
           Chào mừng {{ admin?.username }}, chúc bạn một ngày làm việc hiệu quả.
         </p>
       </div>
@@ -224,7 +224,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
-import { User, Reading, Document, Star, Warning, TrendCharts } from '@element-plus/icons-vue'
+import { User, Reading, Document, Star, Warning, TrendCharts, CollectionTag } from '@element-plus/icons-vue'
 import { userAPI } from '@/api'
 
 const authStore = useAuthStore()
@@ -435,6 +435,14 @@ const actions = [
     icon: Document,
     color: '#e6a23c',
     bgClass: 'bg-orange-50 dark:bg-orange-900/20',
+  },
+  {
+    title: 'QL Từ vựng',
+    desc: 'Chủ đề flashcard hệ thống A1–C2 và import Excel',
+    path: '/admin/flashcards',
+    icon: CollectionTag,
+    color: '#6366f1',
+    bgClass: 'bg-indigo-50 dark:bg-indigo-900/20',
   },
   {
     title: 'Premium Users',

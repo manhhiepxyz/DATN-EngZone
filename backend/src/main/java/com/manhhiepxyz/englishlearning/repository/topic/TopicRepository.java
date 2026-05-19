@@ -132,7 +132,11 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
         /** Count all active topics */
         long countByIsActiveTrue();
 
-        long countLessonsById(Long topicId);
+        @Query("SELECT " +
+                        "(SELECT COUNT(gl) FROM GrammarLesson gl WHERE gl.topic.id = :topicId) + " +
+                        "(SELECT COUNT(rl) FROM ReadingLesson rl WHERE rl.topic.id = :topicId) + " +
+                        "(SELECT COUNT(ll) FROM ListeningLesson ll WHERE ll.topic.id = :topicId)")
+        long countLessonsById(@Param("topicId") Long topicId);
 
         // ==================== ADMIN QUERIES ====================
 

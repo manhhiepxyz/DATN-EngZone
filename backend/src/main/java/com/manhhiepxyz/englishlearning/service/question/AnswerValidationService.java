@@ -35,6 +35,8 @@ public class AnswerValidationService {
                 case MULTIPLE_CHOICE:
                 case TRUE_FALSE:
                 case COMPLETE_CONVERSATION:
+                case READING_COMPREHENSION:
+                case LISTENING_COMPREHENSION:
                     if (data instanceof CreateMultipleChoiceDTO dto) {
                         Object answer = (selectedOptions != null && !selectedOptions.isEmpty()) ? selectedOptions.get(0)
                                 : textAnswer;

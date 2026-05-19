@@ -28,6 +28,22 @@ export const paymentAPI = {
   },
 
   /**
+   * Get current user's transactions
+   * GET /api/payments/transactions
+   */
+  getUserTransactions() {
+    return api.get('/api/payments/transactions')
+  },
+
+  /**
+   * Cancel a pending transaction (marks as FAILED)
+   * POST /api/payments/transactions/{transactionCode}/cancel
+   */
+  cancelTransaction(transactionCode) {
+    return api.post(`/api/payments/transactions/${transactionCode}/cancel`)
+  },
+
+  /**
    * Handle payment success callback
    * POST /api/payments/callback/success
    */
@@ -96,8 +112,10 @@ export const paymentAPI = {
    * Get transaction statistics
    * GET /api/admin/transactions/stats
    */
-  getStatistics() {
-    return api.get('/api/admin/transactions/stats')
+  getStatistics(filters = {}) {
+    return api.get('/api/admin/transactions/stats', {
+      params: { ...filters }
+    })
   },
 
   /**
@@ -117,7 +135,20 @@ export const paymentAPI = {
    * Export transaction data
    * GET /api/admin/transactions/export
    */
-  exportTransactions() {
-    return api.get('/api/admin/transactions/export')
+  exportTransactions(filters = {}) {
+    return api.get('/api/admin/transactions/export', { 
+      params: { ...filters },
+      responseType: 'blob' 
+    })
+  },
+
+  /**
+   * Update transaction status manually
+   * PATCH /api/admin/transactions/{id}/status
+   */
+  updateTransactionStatus(id, status) {
+    return api.patch(`/api/admin/transactions/${id}/status`, null, {
+      params: { status }
+    })
   }
 }

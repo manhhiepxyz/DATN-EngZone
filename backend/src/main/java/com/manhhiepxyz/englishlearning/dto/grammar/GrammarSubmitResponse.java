@@ -63,6 +63,12 @@ public class GrammarSubmitResponse {
     @Schema(description = "ID bài học tiếp theo (nếu có)", example = "2")
     private Long nextLessonId;
 
+    @Schema(description = "ID chủ đề tiếp theo (nếu hoàn thành chủ đề hiện tại)", example = "3")
+    private Long nextTopicId;
+
+    @Schema(description = "Tên chủ đề tiếp theo", example = "Past Simple Tense")
+    private String nextTopicName;
+
     // ═══════════════════════════════════════════════════════════
     // DETAILED RESULTS
     // ═══════════════════════════════════════════════════════════
@@ -88,6 +94,8 @@ public class GrammarSubmitResponse {
             Integer pointsEarned,
             Boolean hasUnlockedNext,
             Long nextLessonId,
+            Long nextTopicId,
+            String nextTopicName,
             List<QuestionResultDTO> results) {
 
         return GrammarSubmitResponse.builder()
@@ -101,6 +109,8 @@ public class GrammarSubmitResponse {
                 .pointsEarned(pointsEarned)
                 .hasUnlockedNext(hasUnlockedNext)
                 .nextLessonId(nextLessonId)
+                .nextTopicId(nextTopicId)
+                .nextTopicName(nextTopicName)
                 .results(results)
                 .build();
     }

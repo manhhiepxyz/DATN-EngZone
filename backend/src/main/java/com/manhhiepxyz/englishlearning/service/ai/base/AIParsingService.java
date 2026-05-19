@@ -101,7 +101,6 @@ public abstract class AIParsingService<T> {
             return stripper.getText(document);
         }
     }
-
     // Đọc Word bằng Apache POI
     protected String extractTextFromDOCX(MultipartFile file) throws Exception {
         try (XWPFDocument doc = new XWPFDocument(file.getInputStream())) {

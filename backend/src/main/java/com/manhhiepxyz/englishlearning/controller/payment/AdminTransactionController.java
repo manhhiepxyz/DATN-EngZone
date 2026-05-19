@@ -36,6 +36,8 @@ import java.util.stream.Collectors;
 public class AdminTransactionController {
 
     private final TransactionRepository transactionRepository;
+    private final com.manhhiepxyz.englishlearning.service.payment.PaymentService paymentService;
+    private final com.manhhiepxyz.englishlearning.service.question.ExcelExportService excelExportService;
 
     /**
      * Get all transactions with pagination
@@ -50,16 +52,18 @@ public class AdminTransactionController {
             @RequestParam(defaultValue = "DESC") String sortDirection,
              @RequestParam(required = false) String transactionCode,
              @RequestParam(required = false) TransactionStatus status,
-             @RequestParam(required = false) String paymentMethod,
              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
 
         Sort.Direction direction = Sort.Direction.fromString(sortDirection);
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(
+            new Sort.Order(direction, sortBy),
+            new Sort.Order(direction, "id")
+        ));
 
         Page<Transaction> transactions;
-        if (transactionCode != null || status != null || paymentMethod != null || startDate != null || endDate != null) {
-            transactions = transactionRepository.findAllFiltered(transactionCode, status, paymentMethod, startDate, endDate, pageable);
+        if (transactionCode != null || status != null || startDate != null || endDate != null) {
+            transactions = transactionRepository.findAllFiltered(transactionCode, status, startDate, endDate, pageable);
         } else {
             transactions = transactionRepository.findAllTransactionsPage(pageable);
         }
@@ -130,24 +134,112 @@ public class AdminTransactionController {
     }
 
     /**
+     * Export transactions to Excel file
+     * GET /api/admin/transactions/export
+     */
+    @GetMapping("/export")
+    @Operation(summary = "Export transactions to Excel", description = "Download an Excel file containing filtered transactions")
+    public ResponseEntity<?> exportTransactionsToExcel(
+            @RequestParam(required = false) String transactionCode,
+            @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
+        try {
+            List<Transaction> transactions = transactionRepository.findTransactionsFilteredList(
+                    transactionCode, status, startDate, endDate);
+            java.io.ByteArrayInputStream in = excelExportService.exportTransactionsToExcel(transactions);
+
+            org.springframework.core.io.InputStreamResource file = new org.springframework.core.io.InputStreamResource(in);
+            String filename = "transactions_" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
+
+            return ResponseEntity.ok()
+                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
+                    .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(file);
+        } catch (java.io.IOException e) {
+            log.error("Error exporting transactions to Excel", e);
+            return ResponseEntity.internalServerError().body(CustomApiResponse.error(500, "Could not generate Excel file"));
+        }
+    }
+
+    /**
      * Get transaction statistics
      * GET /api/admin/transactions/stats
      */
+    /**
+     * Update transaction status manually (Admin only)
+     * PATCH /api/admin/transactions/{id}/status?status=SUCCESS
+     */
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update transaction status manually", description = "Manually update the status of a transaction (e.g., mark as SUCCESS or FAILED)")
+    public ResponseEntity<CustomApiResponse<TransactionDto>> updateTransactionStatus(
+            @PathVariable Long id,
+            @RequestParam TransactionStatus status) {
+        
+        var transactionOpt = transactionRepository.findByIdWithUser(id);
+        if (transactionOpt.isEmpty()) {
+            return ResponseEntity.ok(CustomApiResponse.notFound("Transaction not found"));
+        }
+
+        Transaction transaction = transactionOpt.get();
+        
+        // Use PaymentService to handle the logic (upgrading user, etc.)
+        Transaction updated;
+        if (status == TransactionStatus.SUCCESS) {
+            updated = paymentService.processSuccessfulTransaction(transaction.getTransactionCode());
+        } else if (status == TransactionStatus.FAILED) {
+            updated = paymentService.processFailedTransaction(transaction.getTransactionCode());
+        } else {
+            transaction.setStatus(status);
+            updated = transactionRepository.save(transaction);
+        }
+
+        return ResponseEntity.ok(CustomApiResponse.success(mapToDto(updated)));
+    }
+
     @GetMapping("/stats")
-    @Operation(summary = "Get transaction statistics", description = "Get statistics about transactions")
-    public ResponseEntity<CustomApiResponse<Map<String, Object>>> getStatistics() {
+    @Operation(summary = "Get transaction statistics", description = "Get statistics about transactions with optional filters")
+    public ResponseEntity<CustomApiResponse<Map<String, Object>>> getStatistics(
+            @RequestParam(required = false) String transactionCode,
+            @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate) {
         Map<String, Object> stats = new HashMap<>();
 
-        long totalTransactions = transactionRepository.count();
-        long successfulTransactions = transactionRepository.countByStatus(TransactionStatus.SUCCESS);
-        long pendingTransactions = transactionRepository.countByStatus(TransactionStatus.PENDING);
-        long failedTransactions = transactionRepository.countByStatus(TransactionStatus.FAILED);
+        List<Object[]> results = transactionRepository.getTransactionStatistics(transactionCode, status, startDate, endDate);
 
-        stats.put("totalTransactions", totalTransactions);
-        stats.put("successfulTransactions", successfulTransactions);
-        stats.put("pendingTransactions", pendingTransactions);
-        stats.put("failedTransactions", failedTransactions);
-        stats.put("successRate", totalTransactions > 0 ? (double) successfulTransactions / totalTransactions * 100 : 0);
+        long totalCount = 0;
+        long successfulCount = 0;
+        long pendingCount = 0;
+        long failedCount = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+
+        for (Object[] row : results) {
+            TransactionStatus stat = (TransactionStatus) row[0];
+            long count = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+            BigDecimal amount = row[2] != null ? new BigDecimal(row[2].toString()) : BigDecimal.ZERO;
+
+            totalCount += count;
+            if (stat == TransactionStatus.SUCCESS) {
+                successfulCount += count;
+                totalRevenue = totalRevenue.add(amount);
+            } else if (stat == TransactionStatus.PENDING) {
+                pendingCount += count;
+            } else if (stat == TransactionStatus.FAILED) {
+                failedCount += count;
+            }
+        }
+
+        stats.put("totalTransactions", totalCount);
+        stats.put("successfulTransactions", successfulCount);
+        stats.put("pendingTransactions", pendingCount);
+        stats.put("failedTransactions", failedCount);
+        stats.put("totalRevenue", totalRevenue);
+        stats.put("successRate", totalCount > 0 ? (double) successfulCount / totalCount * 100 : 0);
+        
+        stats.put("averageTransactionAmount", totalCount > 0
+                ? totalRevenue.divide(BigDecimal.valueOf(totalCount), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
 
         return ResponseEntity.ok(CustomApiResponse.success(stats));
     }
@@ -168,35 +260,6 @@ public class AdminTransactionController {
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(CustomApiResponse.success(dtos));
-    }
-
-    /**
-     * Export transaction statistics
-     * GET /api/admin/transactions/export
-     */
-    @GetMapping("/export")
-    @Operation(summary = "Export transaction data", description = "Export all transactions for analysis")
-    public ResponseEntity<CustomApiResponse<Map<String, Object>>> exportTransactions() {
-        Map<String, Object> exportData = new HashMap<>();
-
-        long totalTransactions = transactionRepository.count();
-        long successfulTransactions = transactionRepository.countByStatus(TransactionStatus.SUCCESS);
-
-        // Calculate total revenue from successful transactions
-        List<Transaction> successfulTxns = transactionRepository.findByStatus(TransactionStatus.SUCCESS);
-        BigDecimal totalRevenue = successfulTxns.stream()
-                .map(Transaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        exportData.put("exportDate", LocalDateTime.now());
-        exportData.put("totalTransactions", totalTransactions);
-        exportData.put("successfulTransactions", successfulTransactions);
-        exportData.put("totalRevenue", totalRevenue);
-        exportData.put("averageTransactionAmount", totalTransactions > 0
-                ? totalRevenue.divide(BigDecimal.valueOf(totalTransactions))
-                : BigDecimal.ZERO);
-
-        return ResponseEntity.ok(CustomApiResponse.success(exportData));
     }
 
     private TransactionDto mapToDto(Transaction transaction) {

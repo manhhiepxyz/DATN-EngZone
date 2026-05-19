@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * ✅ AI Configuration - Optimized for English Zone App
+ * AI Configuration - Optimized for EngZone App
  * Maps from application.properties: ai.*
  */
 @Configuration
@@ -24,10 +24,12 @@ public class AIConfig {
     @Data
     public static class GeminiConfig {
         private String apiKey;
-        private String model = "gemini-2.5-flash"; // ✅ Updated to latest stable
+        private String model = "gemini-2.5-flash";
+        /** Model dự phòng khi model chính quá tải (503) — chat & streaming */
+        private String fallbackModel = "gemini-2.5-flash";
         private String version = "v1beta";
-        private Integer maxTokens = 32000; // ✅ Increased for better responses
-        private Double temperature = 0.3; // ✅ Lower for more consistent parsing
+        private Integer maxTokens = 32000;
+        private Double temperature = 0.3;
         private Integer rateLimit = 1500;
     }
 
@@ -38,9 +40,9 @@ public class AIConfig {
     @Data
     public static class GroqConfig {
         private String apiKey;
-        private String model = "llama-3.3-70b-versatile"; // ✅ Best balanced model
-        private Integer maxTokens = 8000; // ✅ Max available
-        private Double temperature = 0.7; // ✅ Good for creative assessment
+        private String model = "llama-3.3-70b-versatile";
+        private Integer maxTokens = 8000;
+        private Double temperature = 0.7;
         private Integer rateLimit = 14400;
     }
 
@@ -54,6 +56,8 @@ public class AIConfig {
         private String recommendation = "groq"; // Groq for fast recommendations
         private String analysis = "groq"; // Groq for analysis
         private String fallback = "gemini"; // Gemini as backup
+        /** Trợ giảng chat: gemini | groq */
+        private String chat = "gemini";
     }
 
     /**

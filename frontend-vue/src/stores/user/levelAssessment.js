@@ -77,11 +77,15 @@ export const useLevelAssessmentStore = defineStore('levelAssessment', {
       }
     },
 
-    async submitLevelAssessment(answers) {
+    async submitLevelAssessment(payload) {
       this.submitting = true
 
+      // payload can be an array of answers (old way) or an object {totalQuestions, answers} (new way)
+      const totalQuestions = payload.totalQuestions || null
+      const rawAnswers = Array.isArray(payload) ? payload : (payload.answers || [])
+
       try {
-        const formattedAnswers = answers.map((ans) => ({
+        const formattedAnswers = rawAnswers.map((ans) => ({
           questionId: ans.questionId,
           selectedOptions: ans.selectedOptions || [],
           textAnswer: ans.textAnswer || null,
@@ -89,6 +93,7 @@ export const useLevelAssessmentStore = defineStore('levelAssessment', {
 
         const response = await levelAssessmentAPI.submitLevelAssessment({
           targetLevel: this.selectedLevel,
+          totalQuestions: totalQuestions,
           answers: formattedAnswers,
         })
 

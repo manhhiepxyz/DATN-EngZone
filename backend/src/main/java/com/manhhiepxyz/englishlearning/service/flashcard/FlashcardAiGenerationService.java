@@ -9,6 +9,7 @@ import com.manhhiepxyz.englishlearning.dto.flashcard.response.FlashcardTopicDto;
 import com.manhhiepxyz.englishlearning.entity.flashcard.FlashcardTopic;
 import com.manhhiepxyz.englishlearning.entity.flashcard.VocabularyNotebookItem;
 import com.manhhiepxyz.englishlearning.entity.user.User;
+import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.exception.ResourceNotFoundException;
 import com.manhhiepxyz.englishlearning.repository.flashcard.VocabularyNotebookItemRepository;
 import com.manhhiepxyz.englishlearning.repository.user.UserRepository;
@@ -17,7 +18,7 @@ import com.manhhiepxyz.englishlearning.service.user.PremiumCheckService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -37,23 +38,39 @@ public class FlashcardAiGenerationService {
     private final AIServiceRouter aiServiceRouter;
     private final PremiumCheckService premiumCheckService;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
+    /**
+     * Gọi AI bên ngoài transaction — tránh TransactionTimedOutException
+     * (mặc định spring.transaction.default-timeout=30s).
+     */
     public FlashcardAiGenerationResponseDto generateFlashcards(Long userId, GenerateFlashcardsWithAiRequest request)
             throws Exception {
         premiumCheckService.requirePremium(userId);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         FlashcardTopic topic = flashcardTopicService.getOwnedTopic(userId, request.getTopicId());
-
         int requestedCount = request.getWordCount() == null ? 10 : request.getWordCount();
-        String aiResponse = aiServiceRouter.generateForAnalysis(buildPrompt(topic, request.getInstruction(), requestedCount));
+        EnglishLevel targetLevel = resolveTargetLevel(request.getLevel(), topic);
+
+        String aiResponse = aiServiceRouter.generateForAnalysis(
+                buildPrompt(topic, request.getInstruction(), requestedCount, targetLevel));
         AiWordBatch batch = objectMapper.readValue(extractJson(aiResponse), AiWordBatch.class);
 
         if (batch == null || batch.getItems() == null || batch.getItems().isEmpty()) {
             throw new IllegalStateException("AI không tạo được danh sách từ vựng hợp lệ");
         }
+
+        return transactionTemplate.execute(
+                status -> persistGeneratedFlashcards(userId, topic, batch, requestedCount));
+    }
+
+    private FlashcardAiGenerationResponseDto persistGeneratedFlashcards(
+            Long userId,
+            FlashcardTopic topic,
+            AiWordBatch batch,
+            int requestedCount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Set<String> seenWords = new HashSet<>();
         Set<String> existingWords = notebookItemRepository
@@ -128,12 +145,28 @@ public class FlashcardAiGenerationService {
                 .build();
     }
 
-    private String buildPrompt(FlashcardTopic topic, String instruction, int requestedCount) {
+    private EnglishLevel resolveTargetLevel(EnglishLevel requestedLevel, FlashcardTopic topic) {
+        if (requestedLevel != null) {
+            return requestedLevel;
+        }
+        if (topic.getLevel() != null) {
+            return topic.getLevel();
+        }
+        return EnglishLevel.A1;
+    }
+
+    private String buildPrompt(
+            FlashcardTopic topic,
+            String instruction,
+            int requestedCount,
+            EnglishLevel targetLevel) {
         return String.format("""
                 You are an English vocabulary coach for a flashcard SRS app.
 
                 TASK:
                 Create EXACTLY %d useful vocabulary flashcards for the topic \"%s\".
+
+                TARGET CEFR LEVEL: %s
 
                 USER INSTRUCTION:
                 \"%s\"
@@ -152,12 +185,19 @@ public class FlashcardAiGenerationService {
 
                 RULES:
                 1. Return exactly %d items unless the topic is impossible.
-                2. Each englishWord must be unique.
-                3. vietnameseMeaning must be concise and natural Vietnamese.
-                4. exampleSentence must be short, clear, and suitable for learners.
-                5. pronunciation should be IPA when possible.
-                6. No markdown, no explanation, no extra fields.
-                """, requestedCount, topic.getName(), instruction, requestedCount);
+                2. Vocabulary difficulty and example sentences must match CEFR level %s.
+                3. Each englishWord must be unique.
+                4. vietnameseMeaning must be concise and natural Vietnamese.
+                5. exampleSentence must be short, clear, and suitable for learners.
+                6. pronunciation should be IPA when possible.
+                7. No markdown, no explanation, no extra fields.
+                """,
+                requestedCount,
+                topic.getName(),
+                targetLevel.name(),
+                instruction,
+                requestedCount,
+                targetLevel.name());
     }
 
     private String extractJson(String rawResponse) {

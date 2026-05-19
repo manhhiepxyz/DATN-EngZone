@@ -85,7 +85,7 @@
       </div>
 
       <p class="text-center text-xs text-gray-400 mt-6">
-        &copy; 2025 English Zone Platform. Teacher Access Only.
+        &copy; 2025 EngZone Platform. Teacher Access Only.
       </p>
     </div>
   </div>

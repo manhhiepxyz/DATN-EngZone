@@ -102,7 +102,7 @@ public class UnifiedImportService<T> extends AIParsingService<T> {
         };
 
         return String.format("""
-                You are an expert EdTech content parser for English Zone Platform.
+                You are an expert EdTech content parser for EngZone Platform.
 
                 TASK: Parse document and convert to structured JSON
 

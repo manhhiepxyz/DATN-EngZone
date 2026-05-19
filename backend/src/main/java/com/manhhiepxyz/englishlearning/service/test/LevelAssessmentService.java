@@ -9,6 +9,11 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.manhhiepxyz.englishlearning.dto.assessment.LevelAssessmentResultResponse;
+import com.manhhiepxyz.englishlearning.dto.assessment.LevelAssessmentSubmitRequest;
+import com.manhhiepxyz.englishlearning.dto.assessment.LevelAssessmentTestResponse;
+import com.manhhiepxyz.englishlearning.dto.assessment.LevelAssessmentTestResponse.LevelAssessmentSection;
+import com.manhhiepxyz.englishlearning.dto.assessment.LevelAssessmentSubmitRequest.AnswerSubmission;
 import com.manhhiepxyz.englishlearning.dto.question.response.QuestionResponseDTO;
 import com.manhhiepxyz.englishlearning.entity.grammar.GrammarLesson;
 import com.manhhiepxyz.englishlearning.entity.listening.ListeningLesson;
@@ -27,10 +32,6 @@ import com.manhhiepxyz.englishlearning.service.question.AnswerValidationService;
 import com.manhhiepxyz.englishlearning.service.question.QuestionService;
 import com.manhhiepxyz.englishlearning.service.user.UserService;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -85,7 +86,10 @@ public class LevelAssessmentService {
         validateSubmission(submitRequest);
 
         int correctAnswers = 0;
-        int totalQuestions = submitRequest.getAnswers().size();
+        int submittedAnswersCount = submitRequest.getAnswers().size();
+        int totalQuestions = (submitRequest.getTotalQuestions() != null && submitRequest.getTotalQuestions() > 0)
+                ? submitRequest.getTotalQuestions()
+                : submittedAnswersCount;
 
         for (AnswerSubmission answer : submitRequest.getAnswers()) {
             Question question = questionRepository.findById(answer.getQuestionId())
@@ -242,57 +246,5 @@ public class LevelAssessmentService {
             return String.format("Kết quả này cho thấy bạn đang xử lý ổn bộ câu hỏi ở mức %s.", targetLevel);
         }
         return String.format("Bạn nên luyện thêm trước khi tự đánh giá lại ở mức %s.", targetLevel);
-    }
-
-    @Data
-    @Builder
-    public static class LevelAssessmentTestResponse {
-        private EnglishLevel targetLevel;
-        private List<LevelAssessmentSection> sections;
-        private Integer totalQuestions;
-        private Integer timeLimitSeconds;
-    }
-
-    @Data
-    @Builder
-    public static class LevelAssessmentSection {
-        private String sectionType;
-        private String title;
-        private String content;
-        private String contentTranslation;
-        private String audioUrl;
-        private String transcript;
-        private String transcriptTranslation;
-        private List<QuestionResponseDTO> questions;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class LevelAssessmentSubmitRequest {
-        private EnglishLevel targetLevel;
-        private List<AnswerSubmission> answers;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AnswerSubmission {
-        private Long questionId;
-        private List<Long> selectedOptions;
-        private String textAnswer;
-    }
-
-    @Data
-    @Builder
-    public static class LevelAssessmentResultResponse {
-        private EnglishLevel targetLevel;
-        private Boolean passed;
-        private Double score;
-        private Integer correctAnswers;
-        private Integer totalQuestions;
-        private Integer passThreshold;
-        private String resultMessage;
-        private String assessmentSummary;
     }
 }

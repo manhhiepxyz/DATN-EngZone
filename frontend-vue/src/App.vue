@@ -4,8 +4,12 @@
 
   const authStore = useAuthStore()
 
-  onMounted(() => {
+  onMounted(async () => {
     authStore.checkAuth()
+    // Nếu đã đăng nhập, tự động tải profile mới nhất để cập nhật hạng (Premium/Free)
+    if (authStore.isLoggedIn) {
+      await authStore.fetchProfile()
+    }
   })
 </script>
 

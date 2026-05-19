@@ -17,7 +17,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 
-console.log('🚀 EnglishZone Frontend Initializing - v1.0.1')
+console.log('🚀 EngZone Frontend Initializing - v1.0.1')
 const app = createApp(App)
 
 // Register Element Plus Icons

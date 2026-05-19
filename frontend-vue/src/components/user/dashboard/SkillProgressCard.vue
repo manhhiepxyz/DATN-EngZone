@@ -18,9 +18,9 @@
           <span class="progress-value">{{ data.completed }}/{{ data.total }} bài học</span>
         </div>
         <div class="progress-track">
-           <div 
-             class="progress-fill" 
-             :style="{ 
+           <div
+             class="progress-fill"
+             :style="{
                width: `${getProgressPercentage}%`,
                backgroundColor: getThemeColor
              }"

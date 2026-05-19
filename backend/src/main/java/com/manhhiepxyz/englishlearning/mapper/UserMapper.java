@@ -64,6 +64,7 @@ public class UserMapper {
                 .isVerified(user.getIsVerified())
                 .accountTier(user.getAccountTier())
                 .premiumExpireDate(user.getPremiumExpireDate())
+                .englishLevel(user.getEnglishLevel())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .stats(toStatsDto(user.getStats()))

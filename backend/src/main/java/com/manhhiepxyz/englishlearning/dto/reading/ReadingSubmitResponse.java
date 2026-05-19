@@ -47,6 +47,12 @@ public class ReadingSubmitResponse {
         @Schema(description = "ID bài học tiếp theo (nếu có)")
         private Long nextLessonId;
 
+        @Schema(description = "ID chủ đề tiếp theo (nếu hoàn thành chủ đề hiện tại)")
+        private Long nextTopicId;
+
+        @Schema(description = "Tên chủ đề tiếp theo")
+        private String nextTopicName;
+
         @Schema(description = "Chi tiết kết quả từng câu hỏi")
         private List<QuestionResultDTO> results;
 
@@ -61,6 +67,8 @@ public class ReadingSubmitResponse {
                         int pointsEarned,
                         boolean hasNextLesson,
                         Long nextLessonId,
+                        Long nextTopicId,
+                        String nextTopicName,
                         List<QuestionResultDTO> results) {
 
                 return ReadingSubmitResponse.builder()
@@ -74,6 +82,8 @@ public class ReadingSubmitResponse {
                                 .pointsEarned(pointsEarned)
                                 .hasNextLesson(hasNextLesson)
                                 .nextLessonId(nextLessonId)
+                                .nextTopicId(nextTopicId)
+                                .nextTopicName(nextTopicName)
                                 .results(results)
                                 .build();
         }

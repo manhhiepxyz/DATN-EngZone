@@ -26,9 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequiredArgsConstructor
 @Tag(name = "Teacher Authentication", description = "APIs for teacher authentication and account management")
 public class TeacherAuthController {
-
     private final AuthService authService;
-
     @PostMapping("/login")
     @Operation(summary = "Teacher login", description = "Authenticate teacher and return JWT token")
     public ResponseEntity<CustomApiResponse<AuthResponse>> login(
@@ -39,7 +37,6 @@ public class TeacherAuthController {
         AuthResponse authResponse = authService.loginTeacher(request, ipAddress, userAgent);
         return ResponseEntity.ok(CustomApiResponse.success(authResponse, "Đăng nhập thành công!"));
     }
-
     @PostMapping("/create")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create new teacher account", description = "Create a new teacher account (Admin only)")
@@ -60,7 +57,6 @@ public class TeacherAuthController {
                 ),
                 "Tạo tài khoản Teacher thành công!"));
     }
-
     @PostMapping("/forgot-password")
     @Operation(summary = "Send password reset OTP", description = "Send OTP code for password reset")
     public ResponseEntity<CustomApiResponse<String>> forgotPassword(

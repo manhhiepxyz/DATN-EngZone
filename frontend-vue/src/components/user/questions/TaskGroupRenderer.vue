@@ -5,19 +5,33 @@
     >
       <!-- Task Header -->
       <div 
-        v-if="taskGroup.title || taskGroup.instruction"
-        class="task-header px-6 py-4 bg-[#faf9f5] border-b border-[#f0eee6]"
+        v-if="taskGroup.taskName || taskGroup.taskInstruction"
+        class="task-header px-6 py-5 bg-[#faf9f5] border-b border-[#f0eee6]"
       >
         <div class="flex items-start gap-5">
-          <div class="w-10 h-10 rounded-xl bg-[#c96442]/10 text-[#c96442] flex items-center justify-center shrink-0 border border-[#c96442]/20">
-             <el-icon :size="20"><Collection /></el-icon>
+          <div class="w-12 h-12 rounded-xl bg-[#c96442]/10 text-[#c96442] flex items-center justify-center shrink-0 border border-[#c96442]/20">
+             <el-icon :size="24"><Collection /></el-icon>
           </div>
-          <div>
-            <h3 v-if="taskGroup.title" class="text-[19px] font-bold text-[#141413] mb-1 leading-tight font-serif">
-              {{ taskGroup.title }}
-            </h3>
-            <p v-if="taskGroup.instruction" class="text-[12px] text-[#87867f] font-bold uppercase tracking-wider">
-              {{ taskGroup.instruction }}
+          <div class="flex-1">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+              <h3 v-if="taskGroup.taskName" class="text-[20px] font-bold text-[#141413] leading-tight font-serif">
+                {{ taskGroup.taskName }}
+              </h3>
+              
+              <div class="flex items-center gap-3">
+                <el-tag size="small" effect="plain" class="!bg-white !border-[#f0eee6] !text-[#87867f] !rounded-lg">
+                  <el-icon class="mr-1"><Document /></el-icon>
+                  {{ taskGroup.questionCount }} questions
+                </el-tag>
+                <el-tag size="small" type="warning" effect="light" class="!rounded-lg">
+                  <el-icon class="mr-1"><Star /></el-icon>
+                  {{ taskGroup.totalPoints }} điểm
+                </el-tag>
+              </div>
+            </div>
+
+            <p v-if="taskGroup.taskInstruction" class="text-[14px] text-[#5e5d59] italic font-medium leading-relaxed bg-white/50 p-3 rounded-lg border border-dashed border-[#f0eee6]">
+              "{{ taskGroup.taskInstruction }}"
             </p>
           </div>
         </div>
@@ -91,7 +105,7 @@
 <script setup>
 import { computed } from 'vue'
 import QuestionRenderer from './QuestionRenderer.vue'
-import { Collection } from '@element-plus/icons-vue'
+import { Collection, Document, Star } from '@element-plus/icons-vue'
 
 const props = defineProps({
   taskGroup: { type: Object, required: true },
@@ -127,7 +141,7 @@ const shouldShowQuestionText = (question) => {
   if (selfRenderingTypes.includes(question.questionType)) return false
 
   const cleanQ = question.questionText.trim().toLowerCase()
-  const cleanInstr = (props.taskGroup.instruction || '').trim().toLowerCase()
+  const cleanInstr = (props.taskGroup.taskInstruction || '').trim().toLowerCase()
   
   // Tránh lặp lại instruction hoặc rỗng
   if (cleanQ === cleanInstr || cleanQ === '') return false

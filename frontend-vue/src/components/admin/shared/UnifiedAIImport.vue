@@ -450,14 +450,22 @@ const analyzeFile = async () => {
     if (res.data && (res.data.status === 200 || res.status === 200)) {
       aiResult.value = res.data.data
 
-      // Ensure title
+      // Ensure title/name consistency
       if (!aiResult.value.title && aiResult.value.name) {
         aiResult.value.title = aiResult.value.name
+      }
+
+      // ✅ FIX: Unify content and transcript for UI (Listening uses transcript, others use content)
+      if (!aiResult.value.content && aiResult.value.transcript) {
+        aiResult.value.content = aiResult.value.transcript
+      } else if (!aiResult.value.transcript && aiResult.value.content) {
+        aiResult.value.transcript = aiResult.value.content
       }
 
       console.log('✅ Parsed result:', {
         title: aiResult.value.title,
         contentLength: aiResult.value.content?.length,
+        transcriptLength: aiResult.value.transcript?.length,
         taskGroups: aiResult.value.taskGroups?.length,
         questions: totalQuestions.value
       })
@@ -529,7 +537,7 @@ const saveToDatabase = async () => {
       }),
 
       ...(selectedModule.value === 'LISTENING' && {
-        transcript: aiResult.value.content || '',
+        transcript: aiResult.value.content || aiResult.value.transcript || '',
         transcriptTranslation: aiResult.value.transcriptTranslation || null,
       }),
 

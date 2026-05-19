@@ -17,4 +17,6 @@ public interface UserFlashcardTopicSubscriptionRepository extends JpaRepository<
     List<UserFlashcardTopicSubscription> findByUserId(Long userId);
 
     void deleteByUserIdAndTopicId(Long userId, Long topicId);
+
+    long countByTopicId(Long topicId);
 }

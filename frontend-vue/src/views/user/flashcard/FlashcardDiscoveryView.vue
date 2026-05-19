@@ -12,10 +12,11 @@
       <div class="quick-review-zone">
         <button
           v-if="store.dueInfo.dueCount > 0"
-          class="claude-btn-primary flex items-center gap-2 !px-6"
+          type="button"
+          class="claude-btn-primary inline-flex items-center gap-2 !px-6 !py-3"
           @click="startGlobalReview"
         >
-          Ôn tập ngay ({{ store.dueInfo.dueCount }})
+          Ôn {{ store.dueInfo.dueCount }} thẻ đến hạn
           <el-icon><ArrowRight /></el-icon>
         </button>
       </div>

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 /**
- * ✅ CRITICAL FIX: Enable proper CORS and Range support for audio streaming
+ * CRITICAL FIX: Enable proper CORS and Range support for audio streaming
  * 
  * Audio players need:
  * 1. CORS headers for cross-origin requests
@@ -31,35 +31,19 @@ public class AudioStreamingFilter implements Filter {
 
         // Only apply to media files
         if (path.startsWith("/media/")) {
-
-            // ✅ CORS Headers
-            String origin = req.getHeader("Origin");
-            if (origin != null && (origin.equals("http://localhost:5173") ||
-                    origin.equals("http://localhost:3000") ||
-                    origin.equals("http://localhost:8980"))) {
-                res.setHeader("Access-Control-Allow-Origin", origin);
-                res.setHeader("Access-Control-Allow-Credentials", "true");
-            }
-
-            res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-            res.setHeader("Access-Control-Allow-Headers", "Range, Content-Type, Accept");
-            res.setHeader("Access-Control-Expose-Headers",
-                    "Accept-Ranges, Content-Range, Content-Length, Content-Type");
-
-            // ✅ Enable Range requests (critical for audio seeking)
+            // Enable Range requests (critical for audio seeking)
             res.setHeader("Accept-Ranges", "bytes");
 
-            // ✅ Cache control for better performance
+            // Cache control for better performance
             res.setHeader("Cache-Control", "public, max-age=3600");
 
-            // Handle OPTIONS preflight
+            // Handle OPTIONS preflight (let Spring handle the actual CORS, we just ensure headers are exposed)
             if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
                 res.setStatus(HttpServletResponse.SC_OK);
-                log.debug("✅ CORS preflight handled for: {}", path);
                 return;
             }
 
-            log.debug("✅ Audio streaming headers set for: {}", path);
+            log.debug("Audio streaming headers set for: {}", path);
         }
 
         chain.doFilter(request, response);

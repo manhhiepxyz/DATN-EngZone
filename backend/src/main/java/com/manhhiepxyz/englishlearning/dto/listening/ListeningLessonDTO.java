@@ -1,5 +1,6 @@
 package com.manhhiepxyz.englishlearning.dto.listening;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonView;
 import com.manhhiepxyz.englishlearning.config.Views;
@@ -64,6 +65,7 @@ public class ListeningLessonDTO {
     @NotBlank(message = "Transcript không được để trống")
     @Schema(description = "Transcript (bản ghi âm)", example = "Hello, how are you today?")
     @JsonView(Views.Public.class)
+    @JsonAlias("content") // ✅ Support both transcript and content field names
     private String transcript;
 
     @Schema(description = "Bản dịch transcript", example = "Xin chào, hôm nay bạn thế nào?")

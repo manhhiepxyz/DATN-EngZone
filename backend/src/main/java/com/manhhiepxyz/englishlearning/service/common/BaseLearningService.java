@@ -7,14 +7,17 @@ import com.manhhiepxyz.englishlearning.dto.question.response.QuestionResponseDTO
 import com.manhhiepxyz.englishlearning.dto.question.response.TaskGroupedQuestionsDTO;
 import com.manhhiepxyz.englishlearning.entity.question.Question;
 import com.manhhiepxyz.englishlearning.entity.question.TaskGroup;
+import com.manhhiepxyz.englishlearning.entity.topic.Topic;
 import com.manhhiepxyz.englishlearning.entity.user.User;
 import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.ModuleType;
 import com.manhhiepxyz.englishlearning.enums.ParentType;
 import com.manhhiepxyz.englishlearning.event.LessonCompletedEvent;
 import com.manhhiepxyz.englishlearning.exception.LessonLockedException;
+import com.manhhiepxyz.englishlearning.exception.ResourceNotFoundException;
 import com.manhhiepxyz.englishlearning.repository.question.QuestionRepository;
 import com.manhhiepxyz.englishlearning.repository.question.TaskGroupRepository;
+import com.manhhiepxyz.englishlearning.repository.topic.TopicRepository;
 import com.manhhiepxyz.englishlearning.repository.user.UserRepository;
 import com.manhhiepxyz.englishlearning.service.common.LessonProgressService.ProgressUpdateResult;
 import com.manhhiepxyz.englishlearning.service.question.AnswerValidationService;
@@ -80,6 +83,8 @@ public abstract class BaseLearningService<TLesson, TProgress extends LessonProgr
     protected QuestionRepository questionRepository;
     @Autowired
     protected WrongAnswerReviewTrackingService wrongAnswerReviewTrackingService;
+    @Autowired
+    protected TopicRepository topicRepository;
 
     // =========================================================================
     // ABSTRACT METHODS - Child classes PHẢI implement
@@ -124,6 +129,9 @@ public abstract class BaseLearningService<TLesson, TProgress extends LessonProgr
 
     /** Level tối thiểu để mở lesson */
     protected abstract EnglishLevel getLessonRequiredLevel(TLesson lesson);
+
+    /** Kiểm tra topic của lesson có active không */
+    protected abstract boolean isTopicActive(TLesson lesson);
 
     /**
      * ═══════════════════════════════════════════════════════════════════════
@@ -272,7 +280,22 @@ public abstract class BaseLearningService<TLesson, TProgress extends LessonProgr
             }
         }
 
-// 5. (Level upgrade disabled - user no longer has level)
+        // 5. Tìm topic tiếp theo (nếu đã hoàn thành bài cuối cùng của topic)
+        Long nextTopicId = null;
+        String nextTopicName = null;
+        if (next == null && updateResult.isFirstCompletion() && isPassed) {
+            Topic currentTopic = topicRepository.findById(getTopicId(lesson)).orElse(null);
+            if (currentTopic != null) {
+                List<Topic> topics = topicRepository
+                        .findByModuleTypeAndIsActiveAndIsAssessmentFalseOrderByOrderIndexAsc(currentTopic.getModuleType(), true);
+                int idx = topics.indexOf(currentTopic);
+                if (idx >= 0 && idx + 1 < topics.size()) {
+                    Topic nextTopic = topics.get(idx + 1);
+                    nextTopicId = nextTopic.getId();
+                    nextTopicName = nextTopic.getName();
+                }
+            }
+        }
         
         // 6. Gửi sự kiện Tracking
         publishTrackingEvent(userId, lesson, moduleType, trackingInfos);
@@ -287,6 +310,8 @@ public abstract class BaseLearningService<TLesson, TProgress extends LessonProgr
                 .results(results)
                 .hasUnlockedNext(hasUnlockedNext)
                 .nextLessonId(nextLessonId)
+                .nextTopicId(nextTopicId)
+                .nextTopicName(nextTopicName)
                 .build();
     }
 
@@ -469,6 +494,19 @@ public abstract class BaseLearningService<TLesson, TProgress extends LessonProgr
                 progressChecker)) {
             throw new LessonLockedException("Bạn chưa đủ điều kiện mở bài học này");
         }
+    }
+
+    /**
+     * Validate quyền truy cập lesson ở mức topic + lesson.
+     * Gồm 2 lớp bảo vệ:
+     * 1. Topic phải active
+     * 2. Lesson-level access (active + sequential unlock)
+     */
+    protected void validateUserLessonAccess(TLesson lesson, List<TLesson> allLessons, Long userId,
+            BiPredicate<Long, Long> progressChecker) {
+        if (!isTopicActive(lesson))
+            throw new LessonLockedException("Chủ đề bài học không khả dụng");
+        validateLessonAccess(lesson, allLessons, userId, progressChecker);
     }
 
     /**

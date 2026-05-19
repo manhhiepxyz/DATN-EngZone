@@ -46,6 +46,12 @@
               <span v-if="userProfile.accountTier === 'PREMIUM'" class="px-3 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-700 border border-amber-200 uppercase tracking-wider flex items-center gap-1">
                 <el-icon><StarFilled /></el-icon> Premium
               </span>
+              <span
+                v-if="userProfile.englishLevel"
+                class="px-3 py-1 text-xs font-bold rounded-full bg-[var(--claude-parchment)] text-[var(--claude-near-black)] border border-[var(--claude-cream)] uppercase tracking-wider"
+              >
+                {{ userProfile.englishLevel }}
+              </span>
             </div>
           </div>
           
@@ -114,6 +120,28 @@
                   class="claude-input w-full opacity-60 cursor-not-allowed bg-[var(--claude-sand)]"
                 />
               </div>
+
+              <div class="claude-form-group md:col-span-2">
+                <label class="block text-sm font-bold text-[var(--claude-near-black)] mb-2">
+                  Trình độ tiếng Anh
+                </label>
+                <el-select
+                  v-model="userProfile.englishLevel"
+                  placeholder="Chọn trình độ (A1 – C2)"
+                  class="w-full"
+                  size="large"
+                >
+                  <el-option
+                    v-for="lv in ENGLISH_LEVELS"
+                    :key="lv"
+                    :label="`${lv} — ${LEVEL_LABELS[lv]}`"
+                    :value="lv"
+                  />
+                </el-select>
+                <p class="mt-2 text-xs text-[var(--claude-olive-gray)]">
+                  Dùng cho gợi ý lộ trình trên trang chủ. Không giới hạn bài học bạn có thể mở trong Grammar / Reading / Listening.
+                </p>
+              </div>
             </div>
 
             <div class="pt-4 flex items-center gap-4">
@@ -154,6 +182,11 @@ import {
 import { useProfile } from '@/composables/auth/useProfile'
 import { getAvatarUrl } from '@/utils/avatar'
 import { userAPI } from '@/api/modules/user.api'
+import { ENGLISH_LEVELS, getLevelLabel } from '@/utils/levelValidator'
+
+const LEVEL_LABELS = Object.fromEntries(
+  ENGLISH_LEVELS.map((lv) => [lv, getLevelLabel(lv)])
+)
 
 const authStore = useAuthStore()
 const { userProfile, loading, updateProfile } = useProfile()

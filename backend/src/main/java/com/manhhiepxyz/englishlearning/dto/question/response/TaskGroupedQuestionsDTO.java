@@ -60,12 +60,12 @@ public class TaskGroupedQuestionsDTO {
         private List<QuestionResponseDTO> questions;
         
         // Helper methods
-        @JsonView(Views.Admin.class)
+        @JsonView(Views.Public.class)
         public int getQuestionCount() {
             return questions != null ? questions.size() : 0;
         }
         
-        @JsonView(Views.Admin.class)
+        @JsonView(Views.Public.class)
         public int getTotalPoints() {
             return questions != null 
                 ? questions.stream().mapToInt(QuestionResponseDTO::getPoints).sum() 

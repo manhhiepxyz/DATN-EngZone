@@ -5,7 +5,7 @@
         <router-link to="/" class="inline-flex flex-col items-center group no-underline">
           <div class="w-12 h-12 rounded-xl bg-[var(--claude-terracotta)] flex items-center justify-center text-white font-black mb-4 shadow-sm group-hover:scale-110 transition-transform">E</div>
           <h1 class="text-3xl font-serif font-medium text-[var(--claude-near-black)] m-0 tracking-tight">
-            English Zone
+            EngZone
           </h1>
           <p class="text-[var(--claude-olive-gray)] mt-3 text-sm font-sans">Nền tảng học tập tinh tế</p>
         </router-link>

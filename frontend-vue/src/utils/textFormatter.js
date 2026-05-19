@@ -1,5 +1,5 @@
 /**
- * Centralized text formatting utility for English Zone
+ * Centralized text formatting utility for EngZone
  */
 
 /**

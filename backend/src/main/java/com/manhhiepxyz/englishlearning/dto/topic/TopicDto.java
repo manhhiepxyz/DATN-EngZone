@@ -48,7 +48,7 @@ public class TopicDto {
     private Boolean isAssessment;
 
     @Schema(description = "Number of lessons in this topic", example = "15")
-    private Integer lessonCount;
+    private Integer totalLessons;
 
     @Schema(description = "Number of teachers managing this topic", example = "2")
     private Integer teacherCount;

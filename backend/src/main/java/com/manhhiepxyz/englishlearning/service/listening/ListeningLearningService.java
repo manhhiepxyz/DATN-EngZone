@@ -84,6 +84,11 @@ public class ListeningLearningService extends BaseLearningService<ListeningLesso
         }
 
         @Override
+        protected boolean isTopicActive(ListeningLesson l) {
+                return l.getTopic() != null && Boolean.TRUE.equals(l.getTopic().getIsActive());
+        }
+
+        @Override
         protected UserListeningProgress createNewProgressInstance(Long userId, ListeningLesson lesson) {
                 User user = userRepository.getReferenceById(userId);
                 UserListeningProgress p = new UserListeningProgress();
@@ -119,7 +124,7 @@ public class ListeningLearningService extends BaseLearningService<ListeningLesso
 
 List<ListeningLesson> allLessons = lessonRepository
                                 .findAllByTopicIdOrderByOrderIndexAsc(lesson.getTopic().getId());
-                validateLessonAccess(lesson, allLessons, userId,
+                validateUserLessonAccess(lesson, allLessons, userId,
                                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
                 // 🔥 GỌI HÀM CHUNG BASE
@@ -136,6 +141,7 @@ List<ListeningLesson> allLessons = lessonRepository
                                 result.scorePercentage(),
                                 result.isPassed(), result.pointsEarned(), result.hasUnlockedNext(),
                                 result.nextLessonId(),
+                                result.nextTopicId(), result.nextTopicName(),
                                 result.results());
         }
 
@@ -195,7 +201,7 @@ List<ListeningLesson> allLessons = lessonRepository
 
 List<ListeningLesson> allLessons = lessonRepository
                                 .findAllByTopicIdOrderByOrderIndexAsc(lesson.getTopic().getId());
-                validateLessonAccess(lesson, allLessons, userId,
+                validateUserLessonAccess(lesson, allLessons, userId,
                                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
                 ListeningLessonDTO dto = ListeningLessonDTO.builder()

@@ -1,260 +1,225 @@
 <template>
-  <div class="px-4 py-8 sm:px-8 max-w-[1600px] mx-auto min-h-screen bg-[#fafafa] dark:bg-[#09090b] text-slate-900 dark:text-slate-100 transition-colors duration-300">
-    <!-- Header: Compact & Minimalist -->
-    <header class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-      <div class="space-y-1">
-        <h1 class="text-2xl font-semibold tracking-tight">Giao dịch hệ thống</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">
-          Quản lý dòng tiền và nâng cấp dịch vụ Premium.
-        </p>
+  <div class="p-6 max-w-7xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Quản lý giao dịch</h1>
+        <p class="text-sm text-gray-500 mt-1">Quản lý và xét duyệt các giao dịch nâng cấp Premium.</p>
       </div>
-      <div class="flex items-center gap-2">
-        <el-button
-          @click="refreshData"
-          class="!h-10 !px-4 !rounded-lg !bg-white dark:!bg-slate-900 !border-slate-200 dark:!border-slate-800 hover:!border-indigo-500 dark:hover:!border-indigo-400 !transition-all"
-        >
-          <el-icon class="mr-1"><Refresh /></el-icon>
-          Làm mới
-        </el-button>
-        <el-button
-          type="primary"
-          :loading="submitting"
-          @click="exportData"
-          class="!h-10 !px-5 !rounded-lg !bg-indigo-600 hover:!bg-indigo-700 !border-none shadow-sm shadow-indigo-200 dark:shadow-none font-semibold"
-        >
-          <el-icon class="mr-1"><Download /></el-icon>
-          Xuất dữ liệu
-        </el-button>
+      <div class="flex gap-3">
+        <el-button @click="refreshData" :icon="Refresh">Làm mới</el-button>
+        <el-button type="primary" :loading="submitting" @click="exportData" :icon="Download">Xuất Excel</el-button>
       </div>
-    </header>
+    </div>
 
-    <!-- Stats: Refined SaaS Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      <div v-for="(stat, idx) in mainStats" :key="idx" 
-           class="group flex items-center gap-4 bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/60 dark:border-slate-800/60 shadow-sm hover:shadow-md transition-all duration-300">
-        <div :class="`p-2 rounded-lg shrink-0 ${stat.bgClass}`">
-          <el-icon :size="18" :color="stat.iconColor"><component :is="stat.icon" /></el-icon>
-        </div>
-        <div class="flex-1 min-w-0">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-tight truncate">{{ stat.label }}</p>
-          <div class="flex items-baseline gap-1.5">
-            <h3 class="text-xl font-semibold tracking-tight">{{ stat.value }}</h3>
-            <span v-if="stat.suffix" class="text-[11px] font-medium text-slate-400">{{ stat.suffix }}</span>
+    <!-- Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <el-card shadow="hover" class="border-l-4 border-l-blue-500 rounded-lg">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">Tổng giao dịch</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.totalTransactions || 0 }}</h3>
+          </div>
+          <div class="p-3 bg-blue-50 text-blue-500 rounded-full">
+            <el-icon :size="24"><Calendar /></el-icon>
           </div>
         </div>
-        <div v-if="stat.trend" class="shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">
-          {{ stat.trendText }}
-        </div>
-      </div>
-    </section>
+      </el-card>
 
-    <!-- Filters: Single Row Precision -->
-    <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-800/60 shadow-sm p-2 mb-8">
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Search bar with minimal styling -->
-        <div class="flex-1 min-w-[240px]">
-          <el-input
-            v-model="composableFilters.transactionCode"
-            placeholder="Tìm theo mã giao dịch..."
-            clearable
-            @keyup.enter="applyFilters"
-            class="minimal-search"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
+      <el-card shadow="hover" class="border-l-4 border-l-green-500 rounded-lg">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">Thành công</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.successfulTransactions || 0 }}</h3>
+          </div>
+          <div class="p-3 bg-green-50 text-green-500 rounded-full">
+            <el-icon :size="24"><TrendCharts /></el-icon>
+          </div>
+        </div>
+      </el-card>
+
+      <el-card shadow="hover" class="border-l-4 border-l-yellow-500 rounded-lg">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">Đang chờ</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.pendingTransactions || 0 }}</h3>
+          </div>
+          <div class="p-3 bg-yellow-50 text-yellow-500 rounded-full">
+            <el-icon :size="24"><Timer /></el-icon>
+          </div>
+        </div>
+      </el-card>
+
+      <el-card shadow="hover" class="border-l-4 border-l-purple-500 rounded-lg">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">Tỷ lệ thành công</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ (stats.successRate || 0).toFixed(1) }}%</h3>
+          </div>
+          <div class="p-3 bg-purple-50 text-purple-500 rounded-full">
+            <el-icon :size="24"><CreditCard /></el-icon>
+          </div>
+        </div>
+      </el-card>
+    </div>
+
+    <!-- Filters and Table -->
+    <el-card class="rounded-xl border-gray-200 dark:border-gray-800 shadow-sm">
+      <!-- Filter Bar -->
+      <div class="flex flex-wrap gap-4 mb-6 items-end bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-100 dark:border-gray-800">
+        <div class="flex-1 min-w-[200px]">
+          <span class="text-xs font-semibold text-gray-500 uppercase mb-1 block">Tìm kiếm</span>
+          <el-input v-model="composableFilters.transactionCode" placeholder="Mã giao dịch..." clearable @keyup.enter="applyFilters">
+            <template #prefix><el-icon><Search /></el-icon></template>
           </el-input>
         </div>
 
-        <el-select v-model="composableFilters.status" class="w-36 minimal-select" placeholder="Trạng thái" @change="applyFilters">
-          <el-option label="Tất cả trạng thái" :value="null" />
-          <el-option label="Thành công" value="SUCCESS" />
-          <el-option label="Đang chờ" value="PENDING" />
-          <el-option label="Thất bại" value="FAILED" />
-        </el-select>
+        <div class="w-40">
+          <span class="text-xs font-semibold text-gray-500 uppercase mb-1 block">Trạng thái</span>
+          <el-select v-model="composableFilters.status" placeholder="Tất cả" clearable @change="applyFilters" class="w-full">
+            <el-option label="Thành công" value="SUCCESS" />
+            <el-option label="Đang chờ" value="PENDING" />
+            <el-option label="Thất bại" value="FAILED" />
+          </el-select>
+        </div>
 
-        <el-select v-model="composableFilters.paymentMethod" class="w-36 minimal-select" placeholder="Phương thức" @change="applyFilters">
-          <el-option label="Mọi phương thức" :value="null" />
-          <el-option label="VNPAY" value="VNPAY" />
-          <el-option label="MOMO" value="MOMO" />
-        </el-select>
+        <div>
+          <span class="text-xs font-semibold text-gray-500 uppercase mb-1 block">Thời gian</span>
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="-"
+            start-placeholder="Từ ngày"
+            end-placeholder="Đến ngày"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            :shortcuts="dateShortcuts"
+            @change="handleDateRangeChange"
+            style="width: 280px"
+          />
+        </div>
 
-        <el-date-picker
-          v-model="dateRange"
-          type="daterange"
-          range-separator="→"
-          start-placeholder="Từ"
-          end-placeholder="Đến"
-          format="DD/MM/YYYY"
-          value-format="YYYY-MM-DDTHH:mm:ss"
-          class="!w-[260px] minimal-date"
-          @change="handleDateRangeChange"
-        />
-
-        <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1 hidden lg:block"></div>
-
-        <el-button @click="resetFilters" class="!border-none !bg-transparent hover:!bg-slate-100 dark:hover:!bg-slate-800 !h-10 !px-4 !rounded-lg text-slate-400 font-medium font-sm">
-          Xóa lọc
-        </el-button>
-        <el-button type="primary" @click="applyFilters" class="!h-10 !px-6 !rounded-lg !bg-slate-900 dark:!bg-indigo-600 !border-none font-semibold">
-          Lọc
-        </el-button>
+        <div class="flex gap-2 ml-auto">
+          <el-button @click="resetFilters" plain>Xóa lọc</el-button>
+          <el-button type="primary" @click="applyFilters" :icon="Search">Lọc dữ liệu</el-button>
+        </div>
       </div>
-    </section>
 
-    <!-- Table: Borderless & High Precision -->
-    <main class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-800/60 shadow-sm overflow-hidden">
-      <el-table
-        v-loading="loading"
-        :data="filteredTransactions"
-        style="width: 100%"
-        class="minimal-table"
-      >
+      <!-- Main Table -->
+      <el-table :data="paginatedTransactions" v-loading="loading" border stripe style="width: 100%" class="rounded-lg overflow-hidden">
         <el-table-column label="Mã giao dịch" width="160">
           <template #default="{ row }">
-            <span class="font-mono text-[11px] font-medium text-slate-500 hover:text-indigo-500 cursor-pointer transition-colors" @click="copyToClipboard(row.transactionCode)">
-              {{ row.transactionCode }}
-            </span>
+            <span class="font-mono text-sm font-semibold text-gray-700 dark:text-gray-300">{{ row.transactionCode }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="Khách hàng" min-width="200">
+        <el-table-column label="Khách hàng" min-width="180">
           <template #default="{ row }">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                {{ (row.username || 'U').charAt(0).toUpperCase() }}
-              </div>
-              <div class="flex flex-col">
-                <span class="text-sm font-medium tracking-tight leading-none mb-1">{{ row.username || 'N/A' }}</span>
-                <span class="text-[11px] text-slate-400">{{ row.email || 'N/A' }}</span>
-              </div>
+            <div class="flex flex-col">
+              <span class="font-bold text-gray-900 dark:text-white">{{ row.username || 'N/A' }}</span>
+              <span class="text-xs text-gray-500">{{ row.email || 'N/A' }}</span>
             </div>
           </template>
         </el-table-column>
 
-        <el-table-column label="Số tiền" width="140">
+        <el-table-column label="Số tiền" width="140" align="right">
           <template #default="{ row }">
-            <span class="text-sm font-semibold tracking-tight">{{ formatCurrency(row.amount) }}</span>
+            <span class="font-bold text-blue-600 dark:text-blue-400">{{ formatCurrency(row.amount) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="Phương thức" width="110">
+        <el-table-column label="Ngày tạo" width="160" align="center">
           <template #default="{ row }">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{{ row.paymentMethod }}</span>
+            <span class="text-sm text-gray-600 dark:text-gray-400">{{ formatDate(row.createdAt) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="Trạng thái" width="150">
+        <el-table-column label="Trạng thái" width="130" align="center">
           <template #default="{ row }">
-            <div class="flex items-center gap-2">
-              <div :class="`w-1.5 h-1.5 rounded-full ${
-                row.status === 'SUCCESS' ? 'bg-emerald-500' : 
-                row.status === 'PENDING' ? 'bg-amber-400' : 'bg-rose-500'
-              }`"></div>
-              <span class="text-[11px] font-semibold tracking-tight capitalize" :class="
-                row.status === 'SUCCESS' ? 'text-emerald-600 dark:text-emerald-400' : 
-                row.status === 'PENDING' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
-              ">
-                {{ row.status?.toLowerCase() === 'pending' ? 'Đang xử lý' : row.status?.toLowerCase() === 'success' ? 'Hoàn thành' : 'Thất bại' }}
-              </span>
-            </div>
+            <el-tag :type="row.status === 'SUCCESS' ? 'success' : row.status === 'PENDING' ? 'warning' : 'danger'" effect="light" class="font-bold">
+              {{ row.status === 'PENDING' ? 'Đang chờ' : row.status === 'SUCCESS' ? 'Thành công' : 'Thất bại' }}
+            </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="Ngày tạo" width="160">
+        <el-table-column label="Thao tác" width="120" align="center" fixed="right">
           <template #default="{ row }">
-            <span class="text-[12px] text-slate-500 font-medium">{{ formatDate(row.createdAt, 'DD MMM, YYYY') }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column width="60" fixed="right">
-          <template #default="{ row }">
-            <el-dropdown trigger="click">
-              <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors">
-                <el-icon><MoreFilled /></el-icon>
-              </button>
+            <el-dropdown trigger="click" placement="bottom-end">
+              <el-button size="small" type="primary" plain>Hành động <el-icon class="ml-1"><ArrowDown /></el-icon></el-button>
               <template #dropdown>
-                <el-dropdown-menu class="minimal-dropdown">
-                  <el-dropdown-item @click="viewDetails(row)">Chi tiết</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'PENDING'" @click="markAsSuccess(row)" class="!text-emerald-600">Duyệt Premium</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'PENDING'" @click="markAsFailed(row)" class="!text-rose-600">Hủy giao dịch</el-dropdown-item>
+                <el-dropdown-menu>
+                  <el-dropdown-item @click="viewDetails(row)">Xem chi tiết</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'PENDING'" divided @click="markAsSuccess(row)" class="text-green-600">Duyệt Premium</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'PENDING'" @click="markAsFailed(row)" class="text-red-600">Từ chối GD</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </template>
         </el-table-column>
+        <el-table-column label="Thao tác" width="150" align="center" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 'PENDING'"
+              type="success"
+              size="small"
+              plain
+              @click="handleManualSuccess(row)"
+            >
+              Xác nhận
+            </el-button>
+          </template>
+        </el-table-column>
       </el-table>
 
-      <footer class="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/30 dark:bg-slate-900/40">
-        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-          Trang {{ currentPage }} • ({{ stats.totalTransactions || 0 }} kết quả)
-        </p>
+      <!-- Pagination -->
+      <div class="mt-6 flex justify-between items-center">
+        <span class="text-sm text-gray-500">
+          Tổng cộng: <strong class="text-gray-900 dark:text-white">{{ totalFiltered }}</strong> giao dịch
+        </span>
         <el-pagination
           v-model:current-page="currentPage"
-          :page-size="pageSize"
-          :total="stats.totalTransactions"
-          layout="prev, pager, next"
-          @current-change="fetchTransactions"
-          class="minimal-pagination"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="totalFiltered"
+          layout="total, sizes, prev, pager, next"
+          background
         />
-      </footer>
-    </main>
+      </div>
+    </el-card>
 
-    <!-- Detail Dialog: Clean & Structured -->
-    <el-dialog
-      v-model="detailDialogVisible"
-      width="440px"
-      class="minimal-dialog"
-      :show-close="false"
-    >
-      <div v-if="selectedTransaction" class="space-y-6">
-        <div class="flex justify-between items-start">
-          <div class="space-y-1">
-            <h2 class="text-xl font-semibold tracking-tight">Chi tiết thanh toán</h2>
-            <p class="text-xs text-slate-400 font-medium">Mã GD: #{{ selectedTransaction.transactionCode }}</p>
+    <!-- Details Dialog -->
+    <el-dialog v-model="detailDialogVisible" title="Chi tiết giao dịch" width="500px" destroy-on-close class="rounded-xl">
+      <div v-if="selectedTransaction" class="space-y-4">
+        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg flex justify-between items-center border border-gray-100 dark:border-gray-700">
+          <div>
+            <p class="text-xs text-gray-500 font-semibold uppercase mb-1">Mã GD</p>
+            <p class="font-mono font-bold text-gray-900 dark:text-white">{{ selectedTransaction.transactionCode }}</p>
           </div>
-          <div :class="`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                selectedTransaction.status === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' : 
-                selectedTransaction.status === 'PENDING' ? 'bg-amber-50 text-amber-600' : 'bg-rose-50 text-rose-600'
-              }`">
+          <el-tag :type="selectedTransaction.status === 'SUCCESS' ? 'success' : selectedTransaction.status === 'PENDING' ? 'warning' : 'danger'" effect="dark" size="large" class="font-bold">
             {{ selectedTransaction.status }}
-          </div>
+          </el-tag>
         </div>
 
-        <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/50 dark:border-slate-700/50">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Tổng cộng</p>
-          <p class="text-3xl font-semibold tracking-tighter text-indigo-600 dark:text-indigo-400">{{ formatCurrency(selectedTransaction.amount) }}</p>
-        </div>
+        <el-descriptions :column="1" border size="large">
+          <el-descriptions-item label="Khách hàng">
+            <span class="font-bold">{{ selectedTransaction.username }}</span> ({{ selectedTransaction.email }})
+          </el-descriptions-item>
+          <el-descriptions-item label="Số tiền">
+            <span class="text-blue-600 font-bold text-lg">{{ formatCurrency(selectedTransaction.amount) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="Gói Premium">
+            {{ selectedTransaction.premiumDurationDays }} Ngày
+          </el-descriptions-item>
+          <el-descriptions-item label="Thời gian tạo">
+            {{ formatDate(selectedTransaction.createdAt, 'DD/MM/YYYY HH:mm:ss') }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Ghi chú" v-if="selectedTransaction.description">
+            <span class="italic text-gray-600">{{ selectedTransaction.description }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
 
-        <div class="grid grid-cols-2 gap-y-5">
-           <div class="space-y-1">
-             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Gói đăng ký</p>
-             <p class="text-sm font-semibold">{{ selectedTransaction.premiumDurationDays }} Ngày Premium</p>
-           </div>
-           <div class="space-y-1">
-             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Cổng thanh toán</p>
-             <p class="text-sm font-semibold">{{ selectedTransaction.paymentMethod }}</p>
-           </div>
-           <div class="space-y-1">
-             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Khách hàng</p>
-             <p class="text-sm font-semibold">{{ selectedTransaction.username }}</p>
-           </div>
-           <div class="space-y-1">
-             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ngày tạo</p>
-             <p class="text-sm font-semibold">{{ formatDate(selectedTransaction.createdAt) }}</p>
-           </div>
-        </div>
-
-        <div class="space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ghi chú</p>
-          <p class="text-sm text-slate-600 dark:text-slate-400 font-medium italic">
-            "{{ selectedTransaction.description || 'Giao dịch qua ' + selectedTransaction.paymentMethod }}"
-          </p>
-        </div>
-
-        <div class="flex gap-2 pt-4">
-          <el-button @click="detailDialogVisible = false" class="flex-1 !h-11 !rounded-xl !border-slate-200 dark:!border-slate-800 !bg-transparent font-bold">Quay lại</el-button>
-          <el-button v-if="selectedTransaction.status === 'PENDING'" type="primary" @click="markAsSuccess(selectedTransaction)" class="flex-1 !h-11 !rounded-xl !bg-slate-900 dark:!bg-indigo-600 !border-none font-bold">Kích hoạt</el-button>
+        <div v-if="selectedTransaction.status === 'PENDING'" class="pt-4 flex gap-3">
+          <el-button type="success" @click="markAsSuccess(selectedTransaction)" class="flex-1 font-bold">Duyệt giao dịch</el-button>
+          <el-button type="danger" @click="markAsFailed(selectedTransaction)" class="flex-1 font-bold">Từ chối</el-button>
         </div>
       </div>
     </el-dialog>
@@ -266,8 +231,8 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePaymentManagement } from '@/composables/payment/usePaymentManagement'
 import { 
-  Refresh, Download, Search, MoreFilled, 
-  CreditCard, TrendCharts, Calendar, Loading, Timer
+  Refresh, Download, Search, 
+  CreditCard, TrendCharts, Calendar, Timer, ArrowDown
 } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
@@ -275,12 +240,14 @@ const {
   loading,
   submitting,
   transactions,
+  totalFiltered,
   stats,
   filters: composableFilters,
   detailDialogVisible,
   selectedTransaction,
   currentPage,
   pageSize,
+  paginatedTransactions,
   fetchTransactions,
   fetchStatistics,
   handlePaymentSuccess,
@@ -290,6 +257,74 @@ const {
 } = usePaymentManagement()
 
 const dateRange = ref([])
+
+const dateShortcuts = [
+  {
+    text: 'Hôm nay',
+    value: () => {
+      const end = dayjs().endOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      const start = dayjs().startOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      return [start, end]
+    },
+  },
+  {
+    text: 'Tuần này',
+    value: () => {
+      const end = dayjs().endOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      const start = dayjs().startOf('week').format('YYYY-MM-DDTHH:mm:ss')
+      return [start, end]
+    },
+  },
+  {
+    text: 'Tháng này',
+    value: () => {
+      const end = dayjs().endOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      const start = dayjs().startOf('month').format('YYYY-MM-DDTHH:mm:ss')
+      return [start, end]
+    },
+  },
+  {
+    text: 'Năm này',
+    value: () => {
+      const end = dayjs().endOf('day').format('YYYY-MM-DDTHH:mm:ss')
+      const start = dayjs().startOf('year').format('YYYY-MM-DDTHH:mm:ss')
+      return [start, end]
+    },
+  },
+]
+
+const setQuickFilter = (type) => {
+  let start, end;
+  const now = dayjs();
+  
+  switch (type) {
+    case 'today':
+      start = now.startOf('day');
+      end = now.endOf('day');
+      break;
+    case 'week':
+      start = now.startOf('week');
+      end = now.endOf('day');
+      break;
+    case 'month':
+      start = now.startOf('month');
+      end = now.endOf('day');
+      break;
+    case 'year':
+      start = now.startOf('year');
+      end = now.endOf('day');
+      break;
+  }
+  
+  if (start && end) {
+    const range = [
+      start.format('YYYY-MM-DDTHH:mm:ss'),
+      end.format('YYYY-MM-DDTHH:mm:ss')
+    ];
+    dateRange.value = range;
+    handleDateRangeChange(range);
+  }
+}
 
 const mainStats = computed(() => [
   {
@@ -325,7 +360,7 @@ const mainStats = computed(() => [
   }
 ])
 
-const filteredTransactions = computed(() => transactions.value)
+// Removed redundant filteredTransactions computed property since paginatedTransactions handles it
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat('vi-VN', {
@@ -358,7 +393,6 @@ const applyFilters = () => {
 
 const resetFilters = () => {
   composableFilters.status = null
-  composableFilters.paymentMethod = null
   composableFilters.transactionCode = null
   composableFilters.startDate = null
   composableFilters.endDate = null
@@ -425,107 +459,35 @@ const markAsFailed = async (transaction) => {
 }
 
 onMounted(() => initialize())
+const handleManualSuccess = async (transaction) => {
+  try {
+    await ElMessageBox.confirm(
+      `Bạn có chắc chắn muốn xác nhận giao dịch ${transaction.transactionCode} là thành công? Việc này sẽ nâng cấp tài khoản cho người dùng ngay lập tức.`,
+      'Xác nhận thủ công',
+      {
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Hủy',
+        type: 'warning',
+      }
+    )
+
+    const response = await apiClient.patch(`/api/admin/transactions/${transaction.id}/status`, null, {
+      params: { status: 'SUCCESS' }
+    })
+
+    if (response.data.success) {
+      ElMessage.success('Xác nhận giao dịch thành công!')
+      // Refresh list
+      await fetchTransactions()
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('Lỗi khi xác nhận giao dịch:', error)
+      ElMessage.error('Không thể xác nhận giao dịch: ' + (error.response?.data?.message || error.message))
+    }
+  }
+}
+
 </script>
 
-<style scoped>
-/* Minimalist Table Customization */
-.minimal-table :deep(.el-table__inner-wrapper::before) {
-  display: none !important;
-}
 
-.minimal-table :deep(.el-table__header-wrapper) th {
-  background-color: transparent !important;
-  color: #64748b;
-  font-weight: 700;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 20px 0;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.dark .minimal-table :deep(.el-table__header-wrapper) th {
-  border-bottom-color: #1e293b;
-  color: #94a3b8;
-}
-
-.minimal-table :deep(.el-table__row) td {
-  padding: 12px 0;
-  border-bottom: 1px solid #f8fafc;
-}
-
-.dark .minimal-table :deep(.el-table__row) td {
-  border-bottom-color: #0f172a;
-}
-
-.minimal-table :deep(.el-table__row:hover) td {
-  background-color: #fafafa !important;
-}
-
-.dark .minimal-table :deep(.el-table__row:hover) td {
-  background-color: #1e293b/40 !important;
-}
-
-/* Minimal Inputs */
-.minimal-search :deep(.el-input__wrapper),
-.minimal-select :deep(.el-input__wrapper),
-.minimal-date :deep(.el-input__wrapper) {
-  background-color: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-  padding-left: 12px;
-}
-
-.minimal-search :deep(.el-input__inner),
-.minimal-select :deep(.el-input__inner) {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-/* Dropdown */
-.minimal-dropdown {
-  border-radius: 12px !important;
-  padding: 6px !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
-  border: 1px solid #f1f5f9 !important;
-}
-
-.dark .minimal-dropdown {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
-}
-
-.minimal-dropdown :deep(.el-dropdown-menu__item) {
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 14px;
-}
-
-/* Dialog */
-.minimal-dialog :deep(.el-dialog) {
-  border-radius: 20px !important;
-  padding: 24px !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
-}
-
-.dark .minimal-dialog :deep(.el-dialog) {
-  background-color: #09090b !important;
-  border: 1px solid #1e293b;
-}
-
-/* Pagination */
-.minimal-pagination :deep(button) {
-  border-radius: 8px !important;
-  background-color: #f1f5f9 !important;
-}
-
-.dark .minimal-pagination :deep(button) {
-  background-color: #1e293b !important;
-}
-
-.minimal-pagination :deep(.el-pager li) {
-  border-radius: 8px !important;
-  font-weight: 700;
-}
-</style>

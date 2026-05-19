@@ -3,9 +3,9 @@ import api from '../config'
 
 export const levelAssessmentAPI = {
   getLevelAssessment: (targetLevel) =>
-    api.get('/api/user/level-assessment', {
+    api.get('/api/assessment', {
       params: { targetLevel },
     }),
 
-  submitLevelAssessment: (data) => api.post('/api/user/level-assessment/submit', data),
+  submitLevelAssessment: (data) => api.post('/api/assessment/submit', data),
 }

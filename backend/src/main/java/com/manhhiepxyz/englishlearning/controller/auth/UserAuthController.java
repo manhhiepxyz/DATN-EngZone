@@ -34,7 +34,6 @@ public class UserAuthController {
         return ResponseEntity.ok(CustomApiResponse.success(
                 "Tài khoản đã được tạo thành công! Mã OTP đã được gửi đến email " + request.getEmail()));
     }
-
     @PostMapping("/login")
     @Operation(summary = "User login", description = "Authenticate user and return JWT token")
     public ResponseEntity<CustomApiResponse<AuthResponse>> login(

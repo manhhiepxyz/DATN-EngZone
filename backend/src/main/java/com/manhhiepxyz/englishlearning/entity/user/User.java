@@ -1,6 +1,7 @@
 package com.manhhiepxyz.englishlearning.entity.user;
 
 import com.manhhiepxyz.englishlearning.enums.AccountTier;
+import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
@@ -73,6 +74,11 @@ public class User {
 
     @Column(name = "premium_expire_date")
     private LocalDateTime premiumExpireDate;
+
+    /** Trình độ user tự chọn — chỉ dùng cho gợi ý lộ trình (AI Advisor), không khóa bài học. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "english_level", length = 5)
+    private EnglishLevel englishLevel;
 
     // ==================== RELATIONSHIPS ====================
 

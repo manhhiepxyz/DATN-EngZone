@@ -7,8 +7,27 @@
       <span class="text-[#141413] font-bold">{{ contextTitle }}</span>
     </nav>
 
+    <div
+      v-if="dueWords > 0"
+      class="due-banner mb-8 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    >
+      <div>
+        <p class="due-banner-label">SRS — đến hạn</p>
+        <p class="text-lg sm:text-xl font-bold font-serif">{{ dueWords }} thẻ cần ôn ngay</p>
+        <p class="due-banner-sub text-sm mt-1">Ôn đúng lúc giúp ghi nhớ lâu hơn.</p>
+      </div>
+      <button
+        type="button"
+        class="due-banner-cta shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-colors"
+        @click="startReviewAll"
+      >
+        <el-icon><VideoPlay /></el-icon>
+        Bắt đầu ôn tập
+      </button>
+    </div>
+
     <!-- Header Section -->
-    <header class="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <header class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
       <div class="header-content">
         <h1 class="page-title !mb-2">
           {{ type === 'personal' ? 'Sổ tay cá nhân' : 'Bộ từ vựng ' + type }}
@@ -20,7 +39,7 @@
         </p>
       </div>
 
-      <div class="header-actions flex gap-3">
+      <div class="header-actions flex flex-wrap gap-3">
         <button
           v-if="type === 'personal'"
           class="claude-btn-secondary flex items-center gap-2 !px-5"
@@ -32,10 +51,10 @@
         <button
           class="claude-btn-primary flex items-center gap-2 !px-6"
           @click="startReviewAll"
-          :disabled="!store.topics.length"
+          :disabled="!store.topics.length && dueWords === 0"
         >
           <el-icon><VideoPlay /></el-icon>
-          Ôn tập ngay
+          {{ dueWords > 0 ? `Ôn ${dueWords} thẻ` : 'Ôn tập' }}
         </button>
       </div>
     </header>
@@ -162,20 +181,45 @@
       </template>
 
       <div class="dialog-body">
+        <div class="ai-options-row">
+          <div class="input-group">
+            <label class="input-label">Trình độ</label>
+            <el-select v-model="aiForm.level" class="claude-select w-full" placeholder="Chọn trình độ">
+              <el-option
+                v-for="lv in ENGLISH_LEVELS"
+                :key="lv"
+                :label="lv"
+                :value="lv"
+                :disabled="isLevelLocked(lv)"
+              />
+            </el-select>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Số lượng từ</label>
+            <el-select v-model="aiForm.wordCount" class="claude-select w-full" placeholder="Chọn số lượng">
+              <el-option
+                v-for="count in WORD_COUNT_OPTIONS"
+                :key="count"
+                :label="`${count} từ`"
+                :value="count"
+              />
+            </el-select>
+          </div>
+        </div>
         <div class="input-group">
           <label class="input-label">Bạn muốn học về chủ đề gì?</label>
           <el-input
             v-model="aiForm.prompt"
             type="textarea"
             :rows="5"
-            placeholder="Ví dụ: '20 động từ phổ biến khi nấu ăn, bao gồm nghĩa và ví dụ minh họa'"
+            placeholder="Ví dụ: động từ phổ biến khi nấu ăn, từ vựng về môi trường..."
             class="claude-input"
           />
         </div>
         <div class="ai-tip-box">
           <el-icon class="tip-icon"><InfoFilled /></el-icon>
           <p class="tip-text">
-            <strong>Mẹo:</strong> Hãy nêu rõ số lượng từ và trình độ (A1, B2...) để nhận được kết quả tốt nhất.
+            <strong>Mẹo:</strong> Mô tả cụ thể chủ đề và ngữ cảnh (công sở, du lịch, IELTS...) để AI chọn từ phù hợp hơn.
           </p>
         </div>
       </div>
@@ -186,7 +230,7 @@
           <button
             @click="handleAiGenerate"
             class="claude-btn-primary"
-            :disabled="generating || !aiForm.prompt.trim()"
+            :disabled="generating || !aiForm.prompt.trim() || !aiForm.level || !aiForm.wordCount"
           >
             {{ generating ? 'Đang sinh từ...' : 'Bắt đầu sinh từ' }}
           </button>
@@ -234,9 +278,14 @@ const topicForm = reactive({
   description: ''
 })
 
+const ENGLISH_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+const WORD_COUNT_OPTIONS = [5, 10, 15, 20, 25, 30]
+
 const aiForm = reactive({
   prompt: '',
-  topicId: null
+  topicId: null,
+  level: 'A1',
+  wordCount: 10
 })
 
 const contextTitle = computed(() => {
@@ -252,13 +301,38 @@ const dueWords = computed(() => {
   return store.topics.reduce((acc, t) => acc + t.dueCards, 0)
 })
 
+const isPremium = computed(() => {
+  const authStore = useAuthStore()
+  return authStore.currentUser?.accountTier === 'PREMIUM' || authStore.currentUser?.role === 'ADMIN'
+})
+
+const isLevelLocked = (level) => {
+  return !['A1', 'A2'].includes(level) && !isPremium.value
+}
+
+const resolveDefaultLevel = (topicId) => {
+  if (ENGLISH_LEVELS.includes(props.type)) {
+    return props.type
+  }
+  const topic = store.topics.find((t) => t.id === topicId)
+  if (topic?.level && ENGLISH_LEVELS.includes(topic.level)) {
+    return topic.level
+  }
+  const authStore = useAuthStore()
+  const userLevel = authStore.currentUser?.englishLevel
+  if (userLevel && ENGLISH_LEVELS.includes(userLevel)) {
+    return userLevel
+  }
+  return 'A1'
+}
+
 onMounted(async () => {
   const authStore = useAuthStore()
   const isPremium = authStore.currentUser?.accountTier === 'PREMIUM' || authStore.currentUser?.role === 'ADMIN'
   const isFreeLevel = ['A1', 'A2'].includes(props.type)
 
   if (!isFreeLevel && !isPremium) {
-    router.replace({ name: 'user-flashcards-discovery' })
+    router.replace({ name: 'user-flashcards' })
     return
   }
 
@@ -272,7 +346,7 @@ watch(() => props.type, async (newType) => {
   const isFreeLevel = ['A1', 'A2'].includes(newType)
 
   if (!isFreeLevel && !isPremium) {
-    router.replace({ name: 'user-flashcards-discovery' })
+    router.replace({ name: 'user-flashcards' })
     return
   }
 
@@ -305,6 +379,8 @@ const startTopicReview = (topicId) => {
 const openAiGen = (topicId) => {
   aiForm.topicId = topicId
   aiForm.prompt = ''
+  aiForm.level = resolveDefaultLevel(topicId)
+  aiForm.wordCount = 10
   showAiGenModal.value = true
 }
 
@@ -316,7 +392,8 @@ const handleAiGenerate = async () => {
     await store.generateAiFlashcards({
       topicId: aiForm.topicId,
       instruction: aiForm.prompt,
-      wordCount: 10
+      wordCount: aiForm.wordCount,
+      level: aiForm.level
     })
     showAiGenModal.value = false
   } finally {
@@ -334,6 +411,35 @@ const handleUnsubscribe = async (topicId) => {
 </script>
 
 <style scoped>
+.due-banner {
+  background: var(--claude-terracotta);
+  border: 1px solid color-mix(in srgb, var(--claude-terracotta) 80%, #141413);
+  color: #faf9f5;
+  box-shadow: 0 8px 24px rgba(201, 100, 66, 0.2);
+}
+
+.due-banner-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+  margin-bottom: 0.25rem;
+}
+
+.due-banner-sub {
+  opacity: 0.9;
+}
+
+.due-banner-cta {
+  background: var(--claude-ivory);
+  color: var(--claude-terracotta);
+}
+
+.due-banner-cta:hover {
+  background: #fff;
+}
+
 .topics-main {
   min-height: 400px;
 }
@@ -414,6 +520,25 @@ const handleUnsubscribe = async (topicId) => {
   gap: 20px;
 }
 
+.ai-options-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+:deep(.claude-select .el-select__wrapper) {
+  background: #fff !important;
+  border: 1px solid #e2e1d9 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  min-height: 42px;
+}
+
+:deep(.claude-select .el-select__wrapper:hover),
+:deep(.claude-select .el-select__wrapper.is-focused) {
+  border-color: #c96442 !important;
+}
+
 .input-group {
   display: flex;
   flex-direction: column;
@@ -478,6 +603,10 @@ const handleUnsubscribe = async (topicId) => {
 
 @media (max-width: 640px) {
   .topics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-options-row {
     grid-template-columns: 1fr;
   }
 }

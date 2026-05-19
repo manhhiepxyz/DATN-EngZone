@@ -1,8 +1,8 @@
 <template>
   <LearningSplitLayout :mode="layoutMode" :progress="totalLessonProgress" v-if="!isLoading" :key="`lesson-${currentLesson?.id}`">
     <template #header-left>
-      <button 
-        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f5f4ed] border border-[#e8e6dc] text-[#87867f] hover:bg-white hover:border-[#c96442]/30 transition-all" 
+      <button
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f5f4ed] border border-[#e8e6dc] text-[#87867f] hover:bg-white hover:border-[#c96442]/30 transition-all"
         @click="router.push('/user/grammar')"
       >
         <el-icon :size="14"><ArrowLeft /></el-icon>
@@ -139,17 +139,17 @@
               >
                 <div class="flex flex-col md:flex-row items-start gap-6">
                   <div class="shrink-0 pt-1.5">
-                    <div 
+                    <div
                       class="w-8 h-8 rounded-lg flex items-center justify-center font-medium font-serif text-[13px] border transition-all"
-                      :class="player.userAnswers.value[q.id] 
-                        ? 'bg-[#c96442] text-white border-[#c96442] shadow-[0_0_0_1px_#c96442]' 
+                      :class="player.userAnswers.value[q.id]
+                        ? 'bg-[#c96442] text-white border-[#c96442] shadow-[0_0_0_1px_#c96442]'
                         : 'bg-white text-[#c96442] border-[#f0eee6] shadow-[0_0_0_1px_#f0eee6]'"
                     >
                       {{ getStandaloneStartIndex() + idx }}
                     </div>
                   </div>
                   <div class="flex-1">
-                    <div 
+                    <div
                       class="claude-card !p-0 overflow-hidden"
                     >
                       <div class="p-6 md:p-8">
@@ -241,10 +241,13 @@
                 {{ lastResult.scorePercentage }}%
               </span>
             </div>
-            
+
             <button @click="retryLesson" class="claude-btn-secondary !py-3 !px-10">Làm lại</button>
             <button v-if="nextLessonId" class="claude-btn-primary !py-3 !px-10 flex items-center gap-2" @click="goToNextLesson">
               Bài tiếp <el-icon><ArrowRight /></el-icon>
+            </button>
+            <button v-if="nextTopicId && !nextLessonId" class="claude-btn-primary !py-3 !px-10 flex items-center gap-2" @click="goToNextTopic">
+              Chủ đề tiếp <el-icon><ArrowRight /></el-icon>
             </button>
           </template>
         </div>
@@ -252,7 +255,14 @@
     </template>
   </LearningSplitLayout>
 
-  <div v-else class="h-screen flex items-center justify-center bg-[#f5f4ed]">
+  <AIChatBox
+    v-if="!isLoading"
+    :lessonId="currentLesson?.id"
+    moduleType="GRAMMAR"
+    :lessonTitle="currentLesson?.title"
+  />
+
+  <div v-if="isLoading" class="h-screen flex items-center justify-center bg-[#f5f4ed]">
     <div class="text-center">
       <el-icon class="is-loading text-[#c96442]" :size="48"><Loading /></el-icon>
       <p class="mt-6 text-[#87867f] font-serif italic text-lg">Đang tải bài học...</p>
@@ -270,6 +280,7 @@ import LearningSplitLayout from '@/layouts/LearningSplitLayout.vue'
 import QuestionRenderer from '@/components/user/questions/QuestionRenderer.vue'
 import TaskGroupRenderer from '@/components/user/questions/TaskGroupRenderer.vue'
 import LevelUpgradeAlert from '@/components/user/shared/LevelUpgradeAlert.vue'
+import AIChatBox from '@/components/user/ai/AIChatBox.vue'
 import { ArrowLeft, Timer, ArrowRight, CircleCheckFilled, Loading, DocumentChecked, Collection, Box, List } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -288,6 +299,8 @@ const standaloneQuestions = computed(
 )
 const lastResult = computed(() => grammarStore.lastSubmitResult)
 const nextLessonId = computed(() => grammarStore.lastSubmitResult?.nextLessonId)
+const nextTopicId = computed(() => grammarStore.lastSubmitResult?.nextTopicId)
+const nextTopicName = computed(() => grammarStore.lastSubmitResult?.nextTopicName)
 
 const totalQuestions = computed(() => {
   let count = standaloneQuestions.value.length
@@ -302,12 +315,12 @@ const layoutMode = computed(() => 'full')
 
 const totalLessonProgress = computed(() => {
   if (!currentLesson.value) return 0
-  
+
   // Phase 1: Theory (up to 40%)
   if (currentPhase.value === 'theory') {
     return canStartPractice.value ? 40 : 15
   }
-  
+
   // Phase 2: Practice (up to 100%)
   if (totalQuestions.value === 0) return 100
   const practiceProgress = (player.answeredCount.value / totalQuestions.value) * 60
@@ -449,6 +462,12 @@ const submitPureTheory = async () => {
           name: 'user-grammar-lesson',
           params: { lessonId: result.nextLessonId },
         })
+      } else if (result.nextTopicId) {
+        isLoading.value = true
+        router.push({
+          name: 'user-grammar-topic',
+          params: { topicId: result.nextTopicId },
+        })
       } else {
         router.push('/user/grammar')
       }
@@ -477,6 +496,13 @@ const switchLesson = (id) => {
 
 const goToNextLesson = () => {
   if (nextLessonId.value) switchLesson(nextLessonId.value)
+}
+
+const goToNextTopic = () => {
+  if (nextTopicId.value) {
+    isLoading.value = true
+    router.push({ name: 'user-grammar-topic', params: { topicId: nextTopicId.value } })
+  }
 }
 
 const retryLesson = () => {

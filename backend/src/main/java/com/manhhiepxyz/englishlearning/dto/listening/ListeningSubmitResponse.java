@@ -63,16 +63,18 @@ public class ListeningSubmitResponse {
         @Schema(description = "ID bài học tiếp theo (nếu có)", example = "2")
         private Long nextLessonId;
 
+        @Schema(description = "ID chủ đề tiếp theo (nếu hoàn thành chủ đề hiện tại)", example = "3")
+        private Long nextTopicId;
+
+        @Schema(description = "Tên chủ đề tiếp theo", example = "Daily Routines")
+        private String nextTopicName;
+
         // ═══════════════════════════════════════════════════════════
         // DETAILED RESULTS
         // ═══════════════════════════════════════════════════════════
 
         @Schema(description = "Chi tiết kết quả từng câu hỏi")
         private List<QuestionResultDTO> results;
-
-        // ═══════════════════════════════════════════════════════════
-        // FACTORY METHOD
-        // ═══════════════════════════════════════════════════════════
 
         public static ListeningSubmitResponse of(
                         Long lessonId,
@@ -85,6 +87,8 @@ public class ListeningSubmitResponse {
                         Integer pointsEarned,
                         Boolean hasUnlockedNext,
                         Long nextLessonId,
+                        Long nextTopicId,
+                        String nextTopicName,
                         List<QuestionResultDTO> results) {
 
                 return ListeningSubmitResponse.builder()
@@ -98,6 +102,8 @@ public class ListeningSubmitResponse {
                                 .pointsEarned(pointsEarned)
                                 .hasUnlockedNext(hasUnlockedNext)
                                 .nextLessonId(nextLessonId)
+                                .nextTopicId(nextTopicId)
+                                .nextTopicName(nextTopicName)
                                 .results(results)
                                 .build();
         }

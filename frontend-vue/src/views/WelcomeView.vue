@@ -77,11 +77,11 @@
       </div>
     </section>
 
-    <!-- Stats Section (Warm Dark) -->
-    <section class="py-20 bg-[var(--claude-near-black)] text-[var(--claude-parchment)]">
-      <div class="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12">
+    <!-- Stats Section -->
+    <section class="mx-2.5 py-10 bg-[var(--claude-ivory)] border border-[var(--claude-cream)] rounded-[24px] shadow-sm">
+      <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
         <div v-for="stat in stats" :key="stat.label" class="flex flex-col items-center text-center">
-          <div class="text-4xl font-serif font-medium text-[var(--claude-parchment)] mb-2 tracking-tight">{{ stat.value }}</div>
+          <div class="text-3xl md:text-4xl font-serif font-medium text-[var(--claude-near-black)] mb-1 tracking-tight">{{ stat.value }}</div>
           <div class="text-[10px] font-bold text-[var(--claude-olive-gray)] uppercase tracking-[0.2em]">{{ stat.label }}</div>
         </div>
       </div>

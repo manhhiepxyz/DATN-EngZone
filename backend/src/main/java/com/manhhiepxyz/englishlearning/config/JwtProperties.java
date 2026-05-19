@@ -12,14 +12,12 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "jwt")
 public class JwtProperties {
-    
     /**
      * Secret key để sign JWT token
      * Tối thiểu 32 characters
      * Mapping từ: jwt.secret trong application.properties
      */
     private String secret;
-    
     /**
      * Thời gian expire của JWT token (milliseconds)
      * Mặc định: 86400000 = 24 giờ

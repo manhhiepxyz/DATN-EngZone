@@ -46,7 +46,7 @@ public class GrammarAdminController {
 
         @GetMapping("/topics/{topicId}/lessons")
         @Operation(summary = "Lấy danh sách lessons theo topic (có phân trang)")
-        @PreAuthorize("permitAll()")
+        @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
         public ResponseEntity<CustomApiResponse<PaginatedResponse<GrammarLessonDTO>>> getLessonsByTopic(
                         @PathVariable Long topicId,
                         @RequestParam(defaultValue = "1") int page,
@@ -81,7 +81,7 @@ public class GrammarAdminController {
         @GetMapping("/lessons/{lessonId}")
         @Operation(summary = "Lấy chi tiết lesson theo ID")
         @JsonView(Views.Admin.class)
-        @PreAuthorize("permitAll()")
+        @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
         public ResponseEntity<CustomApiResponse<GrammarLessonDTO>> getLessonById(
                         @Parameter(description = "ID của lesson") @PathVariable Long lessonId) {
 

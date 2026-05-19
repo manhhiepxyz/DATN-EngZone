@@ -24,8 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
  * ✅ FINAL: Universal Import Controller
  * 
  * Endpoints:
- * - Parse from file (PDF/DOCX)
- * - Generate from instruction (no file needed)
+ * - Phan tich file (PDF/DOCX)
+ * - Khong can file (no file needed)
  */
 @RestController
 @RequestMapping("/api/admin/ai-import")
@@ -33,19 +33,16 @@ import org.springframework.web.multipart.MultipartFile;
 @Slf4j
 @Tag(name = "Admin AI Import", description = "AI-powered lesson creation from files or instructions")
 public class UniversalImportController {
-
     private final UnifiedImportService<GrammarLessonDTO> grammarImportService;
     private final UnifiedImportService<ReadingLessonDTO> readingImportService;
     private final UnifiedImportService<ListeningLessonDTO> listeningImportService;
-
     private final GrammarLessonService grammarLessonService;
     private final ReadingLessonService readingLessonService;
     private final ListeningLessonService listeningLessonService;
-
+    private final ObjectMapper objectMapper;
     // =========================================================================
     // ✅ SINGLE PARSE ENDPOINT
     // =========================================================================
-
     @Operation(summary = "Parse/Generate lesson from file or instruction")
     @PostMapping(value = "/parse", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<CustomApiResponse<?>> parseLesson(
@@ -115,15 +112,15 @@ public class UniversalImportController {
         try {
             Object result = switch (moduleType) {
                 case GRAMMAR -> {
-                    GrammarLessonDTO dto = new ObjectMapper().readValue(lessonJson, GrammarLessonDTO.class);
+                    GrammarLessonDTO dto = objectMapper.readValue(lessonJson, GrammarLessonDTO.class);
                     yield grammarLessonService.createLessonWithQuestionsAndTasks(dto);
                 }
                 case READING -> {
-                    ReadingLessonDTO dto = new ObjectMapper().readValue(lessonJson, ReadingLessonDTO.class);
+                    ReadingLessonDTO dto = objectMapper.readValue(lessonJson, ReadingLessonDTO.class);
                     yield readingLessonService.createLessonWithQuestionsAndTasks(dto);
                 }
                 case LISTENING -> {
-                    ListeningLessonDTO dto = new ObjectMapper().readValue(lessonJson, ListeningLessonDTO.class);
+                    ListeningLessonDTO dto = objectMapper.readValue(lessonJson, ListeningLessonDTO.class);
                     yield listeningLessonService.createLessonWithQuestionsAndTasks(dto, audioFile);
                 }
                 default -> throw new IllegalArgumentException("Module không hỗ trợ: " + moduleType);

@@ -14,11 +14,22 @@
       <div class="empty-icon-box">
         <el-icon :size="24" color="#5e5d59"><Reading /></el-icon>
       </div>
-      <h4 class="empty-title">Chào bạn!</h4>
-      <p class="empty-desc">Hãy hoàn thành một bài học để AI có dữ liệu phân tích và đưa ra gợi ý phù hợp nhất cho bạn.</p>
-      <button class="claude-btn-primary mt-4" @click="$router.push('/user/grammar')">
-        Bắt đầu học ngay
+      <h4 class="empty-title">{{ emptyTitle }}</h4>
+      <p class="empty-desc">{{ emptyDesc }}</p>
+      <button
+        v-if="profileLevel"
+        class="claude-btn-primary mt-4"
+        @click="handleRefresh"
+      >
+        Tạo gợi ý cho {{ profileLevel }}
       </button>
+      <router-link
+        v-else
+        :to="{ name: 'profile' }"
+        class="claude-btn-primary mt-4 no-underline inline-flex items-center justify-center"
+      >
+        Cập nhật trình độ trong hồ sơ
+      </router-link>
     </div>
 
     <!-- ======== RECOMMENDATIONS ======== -->
@@ -134,6 +145,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useAIRecommendationStore } from '@/stores/aiRecommendation'
+import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import {
@@ -152,10 +164,25 @@ import {
 } from '@element-plus/icons-vue'
 
 const aiStore = useAIRecommendationStore()
+const authStore = useAuthStore()
 const router = useRouter()
 
 const limit = ref(3)
 const showReasoning = reactive({})
+
+const profileLevel = computed(() => authStore.currentUser?.englishLevel || null)
+
+const emptyTitle = computed(() => {
+  if (!profileLevel.value) return 'Chưa có trình độ trong hồ sơ'
+  return `Chưa có gợi ý cho ${profileLevel.value}`
+})
+
+const emptyDesc = computed(() => {
+  if (!profileLevel.value) {
+    return 'Vào Hồ sơ cá nhân, chọn trình độ A1–C2 và lưu. Gợi ý lộ trình sẽ dựa trên mức đó.'
+  }
+  return `Hoàn thành vài bài ${profileLevel.value} hoặc bấm "Tạo gợi ý" để hệ thống phân tích lại.`
+})
 
 const displayedRecommendations = computed(() => {
   return aiStore.sortedRecommendations.slice(0, limit.value)
@@ -174,12 +201,13 @@ const urgentCount = computed(() => {
 })
 
 onMounted(async () => {
-  if (!aiStore.hasRecommendations) {
+  if (profileLevel.value && !aiStore.hasRecommendations) {
     await aiStore.fetchRecommendations()
   }
 })
 
 const handleRefresh = async () => {
+  if (!profileLevel.value) return
   await aiStore.refreshRecommendations()
 }
 

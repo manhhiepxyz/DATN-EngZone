@@ -21,14 +21,14 @@ public class AIConfigValidator {
             try {
                 aiConfig.validate();
                 
-                log.info("✅ AI Config validated successfully:");
+                log.info("AI Config validated successfully:");
                 log.info("  - Gemini Model: {}", aiConfig.getGemini().getModel());
                 log.info("  - Groq Model: {}", aiConfig.getGroq().getModel());
                 log.info("  - Recommendation Provider: {}", aiConfig.getProvider().getRecommendation());
                 log.info("  - Analysis Provider: {}", aiConfig.getProvider().getAnalysis());
                 
             } catch (Exception e) {
-                log.error("❌ AI Config validation failed: {}", e.getMessage());
+                log.error("AI Config validation failed: {}", e.getMessage());
                 throw e;
             }
         };

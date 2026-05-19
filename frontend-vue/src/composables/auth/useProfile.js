@@ -1,9 +1,11 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate } from '@/utils/textFormatter' // Đảm bảo bạn có util này hoặc dùng hàm format riêng
+import { useAIRecommendationStore } from '@/stores/aiRecommendation'
+import { formatDate } from '@/utils/textFormatter'
 
 export function useProfile() {
   const authStore = useAuthStore()
+  const aiStore = useAIRecommendationStore()
   const loading = ref(false)
 
   // Model cho Form hiển thị
@@ -17,7 +19,7 @@ export function useProfile() {
     // Stats Fields
     totalPoints: 0,
     streakDays: 0,
-    level: 'A1',
+    englishLevel: '',
 
     // Activity Fields
     lastLogin: '',
@@ -35,11 +37,11 @@ export function useProfile() {
       userProfile.avatarUrl = user.avatarUrl || ''
 
       // Lấy từ stats (đã gộp bởi fetchProfile)
+      userProfile.englishLevel = user.englishLevel || ''
+
       if (user.stats) {
           userProfile.totalPoints = user.stats.totalPoints || 0
-          userProfile.streakDays = user.stats.currentStreak || 0 // Backend trả về currentStreak
-          // Level mapping (ví dụ)
-          userProfile.level = user.englishLevel || 'A1'
+          userProfile.streakDays = user.stats.currentStreak || 0
       }
 
       // Lấy từ activity (đã gộp bởi fetchProfile)
@@ -67,11 +69,17 @@ export function useProfile() {
       // Backend DTO chỉ nhận fullName
       const payload = {
         fullName: userProfile.fullName,
-        avatarUrl: userProfile.avatarUrl
+        avatarUrl: userProfile.avatarUrl,
+      }
+      if (userProfile.englishLevel) {
+        payload.englishLevel = userProfile.englishLevel
       }
 
       await authStore.updateProfile(payload)
-      // Không cần init lại vì Store reactive đã update userProfile
+      initProfileData()
+      if (payload.englishLevel) {
+        await aiStore.refreshRecommendations()
+      }
     } catch (error) {
       console.error(error)
     } finally {

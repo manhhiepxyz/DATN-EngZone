@@ -6,6 +6,7 @@ import com.manhhiepxyz.englishlearning.dto.grammar.GrammarSubmitRequest;
 import com.manhhiepxyz.englishlearning.dto.grammar.GrammarSubmitResponse;
 import com.manhhiepxyz.englishlearning.entity.grammar.GrammarLesson;
 import com.manhhiepxyz.englishlearning.entity.grammar.UserGrammarProgress;
+import com.manhhiepxyz.englishlearning.entity.topic.Topic;
 import com.manhhiepxyz.englishlearning.entity.user.User;
 import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.LessonType;
@@ -85,6 +86,11 @@ public class GrammarLearningService extends BaseLearningService<GrammarLesson, U
     }
 
     @Override
+    protected boolean isTopicActive(GrammarLesson l) {
+        return l.getTopic() != null && Boolean.TRUE.equals(l.getTopic().getIsActive());
+    }
+
+    @Override
     protected UserGrammarProgress createNewProgressInstance(Long userId, GrammarLesson lesson) {
         User user = userRepository.getReferenceById(userId);
         UserGrammarProgress p = new UserGrammarProgress();
@@ -118,7 +124,7 @@ public class GrammarLearningService extends BaseLearningService<GrammarLesson, U
         List<GrammarLesson> allLessons = lessonRepository
                 .findByTopicIdAndIsActiveTrueOrderByOrderIndexAsc(lesson.getTopic().getId());
 
-        validateLessonAccess(lesson, allLessons, userId,
+        validateUserLessonAccess(lesson, allLessons, userId,
                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
         if (lesson.getLessonType() == LessonType.PRACTICE) {
@@ -129,6 +135,7 @@ public class GrammarLearningService extends BaseLearningService<GrammarLesson, U
                     lesson.getId(), lesson.getTitle(),
                     res.totalQuestions(), res.correctCount(), res.totalScore(), res.scorePercentage(),
                     res.isPassed(), res.pointsEarned(), res.hasUnlockedNext(), res.nextLessonId(),
+                    res.nextTopicId(), res.nextTopicName(),
                     res.results());
         } else {
             // 🔥 Theory: Logic riêng (vì không chấm điểm câu hỏi)
@@ -155,9 +162,24 @@ public class GrammarLearningService extends BaseLearningService<GrammarLesson, U
         Long nextId = next != null ? next.getId() : null;
         boolean unlocked = updateResult.isFirstCompletion() && next != null;
 
+        Long nextTopicId = null;
+        String nextTopicName = null;
+        if (next == null && updateResult.isFirstCompletion()) {
+            Topic currentTopic = topicRepository.findById(getTopicId(lesson)).orElse(null);
+            if (currentTopic != null) {
+                List<Topic> topics = topicRepository
+                        .findByModuleTypeAndIsActiveAndIsAssessmentFalseOrderByOrderIndexAsc(currentTopic.getModuleType(), true);
+                int idx = topics.indexOf(currentTopic);
+                if (idx >= 0 && idx + 1 < topics.size()) {
+                    nextTopicId = topics.get(idx + 1).getId();
+                    nextTopicName = topics.get(idx + 1).getName();
+                }
+            }
+        }
+
         return GrammarSubmitResponse.of(
                 lesson.getId(), lesson.getTitle(), 0, 0, 0, 100.0, true,
-                updateResult.getPointsEarned(), unlocked, nextId, null);
+                updateResult.getPointsEarned(), unlocked, nextId, nextTopicId, nextTopicName, null);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -211,7 +233,7 @@ public class GrammarLearningService extends BaseLearningService<GrammarLesson, U
 
         List<GrammarLesson> allLessons = lessonRepository
                 .findByTopicIdAndIsActiveTrueOrderByOrderIndexAsc(lesson.getTopic().getId());
-        validateLessonAccess(lesson, allLessons, userId,
+        validateUserLessonAccess(lesson, allLessons, userId,
                 progressRepository::existsByUserIdAndLessonIdAndIsCompletedTrue);
 
         GrammarLessonDTO dto = GrammarLessonDTO.builder()

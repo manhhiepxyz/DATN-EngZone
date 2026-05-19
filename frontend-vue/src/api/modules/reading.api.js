@@ -10,7 +10,7 @@ export const readingUserAPI = {
   getTopicDetail: (topicId) => api.get(`/api/reading/topics/${topicId}`),
   getLessonsByTopic: (topicId) => api.get(`/api/reading/topics/${topicId}/lessons`),
   getLessonDetail: (lessonId) => api.get(`/api/reading/lessons/${lessonId}`),
-  submitLesson: (data) => api.post('/api/reading/lessons/submit', data),
+  submitLesson: (lessonId, data) => api.post(`/api/reading/lessons/${lessonId}/submit`, data),
   getProgressSummary: () => api.get('/api/reading/progress/summary'),
 }
 

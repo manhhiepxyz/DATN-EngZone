@@ -15,5 +15,7 @@ public record SubmitResultDTO(
     Integer pointsEarned,
     Boolean hasUnlockedNext,
     Long nextLessonId,
+    Long nextTopicId,
+    String nextTopicName,
     List<QuestionResultDTO> results
 ) {}

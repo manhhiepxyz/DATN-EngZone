@@ -46,6 +46,15 @@ export const userAPI = {
   },
 
   /**
+   * Chọn trình độ cho gợi ý lộ trình (AI Advisor) — không khóa bài học khác
+   * PUT /api/users/me/learning-level
+   * Payload: { englishLevel: "B1" }
+   */
+  updateLearningLevel(englishLevel) {
+    return api.put('/api/users/me/learning-level', { englishLevel })
+  },
+
+  /**
    * Tải lên ảnh đại diện từ file
    * POST /api/users/me/avatar
    */

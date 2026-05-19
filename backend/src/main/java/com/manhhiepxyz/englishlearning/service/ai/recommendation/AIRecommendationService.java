@@ -11,6 +11,7 @@ import com.manhhiepxyz.englishlearning.entity.topic.Topic;
 import com.manhhiepxyz.englishlearning.entity.user.User;
 import com.manhhiepxyz.englishlearning.entity.user.UserLearningBehavior;
 import com.manhhiepxyz.englishlearning.entity.user.UserStats;
+import com.manhhiepxyz.englishlearning.enums.EnglishLevel;
 import com.manhhiepxyz.englishlearning.enums.ModuleType;
 import com.manhhiepxyz.englishlearning.repository.grammar.GrammarLessonRepository;
 import com.manhhiepxyz.englishlearning.repository.grammar.UserGrammarProgressRepository;
@@ -145,6 +146,11 @@ public class AIRecommendationService {
                     log.debug("Topic {} is inactive or missing", rec.getTargetTopicId());
                     return false;
                 }
+                EnglishLevel userLevel = rec.getUser() != null ? rec.getUser().getEnglishLevel() : null;
+                if (!matchesRecommendationLevel(topic.get(), userLevel)) {
+                    log.debug("Topic {} does not match user level {}", rec.getTargetTopicId(), userLevel);
+                    return false;
+                }
             }
 
             // Check if lesson exists and is active
@@ -218,6 +224,11 @@ public class AIRecommendationService {
 
             UserLearningBehavior behavior = behaviorRepository.findByUserId(userId)
                     .orElse(null);
+
+            if (user.getEnglishLevel() == null) {
+                log.info("User {} has no learning level set — skip recommendation generation", userId);
+                return Collections.emptyList();
+            }
 
             if (behavior == null) {
                 log.warn("⚠️ No learning behavior data for user {}", userId);
@@ -394,6 +405,9 @@ public class AIRecommendationService {
 
             for (UserGrammarProgress progress : grammarReviews) {
                 GrammarLesson lesson = progress.getLesson();
+                if (!matchesRecommendationLevel(lesson.getTopic(), ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
                 long daysSince = ChronoUnit.DAYS.between(progress.getCompletedAt(), LocalDateTime.now());
 
                 AIRecommendation rec = AIRecommendation.builder()
@@ -430,6 +444,9 @@ public class AIRecommendationService {
 
             for (UserReadingProgress progress : readingReviews) {
                 ReadingLesson lesson = progress.getLesson();
+                if (!matchesRecommendationLevel(lesson.getTopic(), ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
                 long daysSince = ChronoUnit.DAYS.between(progress.getCompletedAt(), LocalDateTime.now());
 
                 AIRecommendation rec = AIRecommendation.builder()
@@ -466,6 +483,9 @@ public class AIRecommendationService {
 
             for (UserListeningProgress progress : listeningReviews) {
                 ListeningLesson lesson = progress.getLesson();
+                if (!matchesRecommendationLevel(lesson.getTopic(), ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
                 long daysSince = ChronoUnit.DAYS.between(progress.getCompletedAt(), LocalDateTime.now());
 
                 AIRecommendation rec = AIRecommendation.builder()
@@ -515,7 +535,11 @@ public class AIRecommendationService {
                     .findByUserIdAndIsCompletedTrue(ctx.getUser().getId());
 
             for (UserGrammarProgress progress : grammarProgress) {
-                Long topicId = progress.getLesson().getTopic().getId();
+                Topic topic = progress.getLesson().getTopic();
+                if (!matchesRecommendationLevel(topic, ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
+                Long topicId = topic.getId();
                 topicScores.computeIfAbsent(topicId, k -> new TopicScore(topicId, ModuleType.GRAMMAR));
                 topicScores.get(topicId).addScore(progress.getScorePercentage());
             }
@@ -525,7 +549,11 @@ public class AIRecommendationService {
                     .findByUserIdAndIsCompletedTrue(ctx.getUser().getId());
 
             for (UserReadingProgress progress : readingProgress) {
-                Long topicId = progress.getLesson().getTopic().getId();
+                Topic topic = progress.getLesson().getTopic();
+                if (!matchesRecommendationLevel(topic, ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
+                Long topicId = topic.getId();
                 topicScores.computeIfAbsent(topicId, k -> new TopicScore(topicId, ModuleType.READING));
                 topicScores.get(topicId).addScore(progress.getScorePercentage());
             }
@@ -535,7 +563,11 @@ public class AIRecommendationService {
                     .findByUserIdAndIsCompletedTrue(ctx.getUser().getId());
 
             for (UserListeningProgress progress : listeningProgress) {
-                Long topicId = progress.getLesson().getTopic().getId();
+                Topic topic = progress.getLesson().getTopic();
+                if (!matchesRecommendationLevel(topic, ctx.getUser().getEnglishLevel())) {
+                    continue;
+                }
+                Long topicId = topic.getId();
                 topicScores.computeIfAbsent(topicId, k -> new TopicScore(topicId, ModuleType.LISTENING));
                 topicScores.get(topicId).addScore(progress.getScorePercentage());
             }
@@ -656,6 +688,12 @@ public class AIRecommendationService {
             Topic topic = topicOpt.get();
             if (topic.getIsActive() == null || !topic.getIsActive()) {
                 log.warn("Topic {} is inactive, skipping recommendations", topicId);
+                return lessons;
+            }
+
+            if (!matchesRecommendationLevel(topic, user.getEnglishLevel())) {
+                log.debug("Topic {} level {} does not match user level {}", topicId,
+                        topic.getLevelRequired(), user.getEnglishLevel());
                 return lessons;
             }
 
@@ -872,7 +910,8 @@ public class AIRecommendationService {
 
                     if (topic.isPresent() &&
                             topic.get().getIsActive() != null &&
-                            topic.get().getIsActive()) {
+                            topic.get().getIsActive() &&
+                            matchesRecommendationLevel(topic.get(), ctx.getUser().getEnglishLevel())) {
 
                         log.info("✅ Found CONTINUE_TOPIC: topic={}, completion={}%",
                                 topic.get().getName(), progress.getCompletionPercentage());
@@ -995,6 +1034,10 @@ public class AIRecommendationService {
     private List<AIRecommendation> generateDefaultRecommendations(User user) {
         log.info("Generating default recommendations for user {}", user.getId());
 
+        if (user.getEnglishLevel() == null) {
+            return Collections.emptyList();
+        }
+
         List<AIRecommendation> recs = new ArrayList<>();
         Map<ModuleType, List<LessonInfo>> available = getAvailableLessons(user);
 
@@ -1097,8 +1140,22 @@ public class AIRecommendationService {
         return new TimeContext(timeOfDay, day.toString(), now);
     }
 
+    /**
+     * Chỉ gợi ý nội dung đúng level user đã chọn (khớp tab A1–C2 trên lộ trình).
+     */
+    private boolean matchesRecommendationLevel(Topic topic, EnglishLevel userLevel) {
+        if (userLevel == null || topic == null) {
+            return true;
+        }
+        if (Boolean.TRUE.equals(topic.getIsAssessment())) {
+            return false;
+        }
+        return userLevel.equals(topic.getLevelRequired());
+    }
+
     private Map<ModuleType, List<LessonInfo>> getAvailableLessons(User user) {
         Map<ModuleType, List<LessonInfo>> result = new HashMap<>();
+        EnglishLevel userLevel = user.getEnglishLevel();
 
         try {
             Set<Long> completedLessonIds = getCompletedLessonIds(user.getId());
@@ -1111,6 +1168,7 @@ public class AIRecommendationService {
                     .filter(l -> l.getTopic() != null &&
                             l.getTopic().getIsActive() != null &&
                             l.getTopic().getIsActive())
+                    .filter(l -> matchesRecommendationLevel(l.getTopic(), userLevel))
                     // Check not completed
                     .filter(l -> !completedLessonIds.contains(l.getId()))
                     // Sort by order
@@ -1136,6 +1194,7 @@ public class AIRecommendationService {
                     .filter(l -> l.getTopic() != null &&
                             l.getTopic().getIsActive() != null &&
                             l.getTopic().getIsActive())
+                    .filter(l -> matchesRecommendationLevel(l.getTopic(), userLevel))
                     // Check not completed
                     .filter(l -> !completedLessonIds.contains(l.getId()))
                     // Sort by order
@@ -1161,6 +1220,7 @@ public class AIRecommendationService {
                     .filter(l -> l.getTopic() != null &&
                             l.getTopic().getIsActive() != null &&
                             l.getTopic().getIsActive())
+                    .filter(l -> matchesRecommendationLevel(l.getTopic(), userLevel))
                     // Check not completed
                     .filter(l -> !completedLessonIds.contains(l.getId()))
                     // Sort by order

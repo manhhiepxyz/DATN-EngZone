@@ -164,7 +164,7 @@
             <div class="row-index">{{ index + 1 }}</div>
             <div class="row-content">
               <div class="row-main-line">
-                <p class="q-preview-text">{{ q.questionText }}</p>
+                <p class="q-preview-text" v-html="q.questionText"></p>
                 <div v-if="q.masteryLevel === 1" class="improving-chip">Đang tiến bộ</div>
               </div>
               <div class="row-meta-line">
@@ -345,7 +345,7 @@
             <div class="flex items-center gap-4 bg-[#faf9f5] px-5 py-2.5 rounded-xl border border-[#f0eee6]">
               <div class="flex flex-col">
                 <span class="text-[9px] font-black text-[#87867f] uppercase tracking-[0.1em] mb-0.5">Đã sửa đúng</span>
-                <span class="text-2xl font-bold text-[#16a34a] font-serif leading-none">{{ resolvedCount }}</span>
+                <span class="text-2xl font-bold text-[#16a34a] font-serif leading-none">{{ correctCount }}</span>
               </div>
               <div class="w-px h-8 bg-[#f0eee6]"></div>
               <div class="flex flex-col">
@@ -400,12 +400,12 @@
 
         <div class="grid grid-cols-3 gap-6 mb-12">
           <div class="p-6 bg-[#f0fdf4] rounded-2xl border border-[#bcf0da]">
-            <div class="text-3xl font-bold text-[#166534] font-serif mb-1">{{ resolvedCount }}</div>
-            <div class="text-[10px] font-black text-[#166534]/60 uppercase tracking-widest">Sửa đúng</div>
+            <div class="text-3xl font-bold text-[#166534] font-serif mb-1">{{ correctCount }}</div>
+            <div class="text-[10px] font-black text-[#166534]/60 uppercase tracking-widest">Làm đúng</div>
           </div>
-          <div class="p-6 bg-[#fff5f5] rounded-2xl border border-[#feb2b2]">
-            <div class="text-3xl font-bold text-[#9b1c1c] font-serif mb-1">{{ checkedCount - resolvedCount }}</div>
-            <div class="text-[10px] font-black text-[#9b1c1c]/60 uppercase tracking-widest">Ôn thêm</div>
+          <div class="p-6 bg-[#ecfeff] rounded-2xl border border-[#a5f3fc]">
+            <div class="text-3xl font-bold text-[#0891b2] font-serif mb-1">{{ resolvedCount }}</div>
+            <div class="text-[10px] font-black text-[#0891b2]/60 uppercase tracking-widest">Thành thục</div>
           </div>
           <div class="p-6 bg-[#fef9c3] rounded-2xl border border-[#fef08a]">
             <div class="text-3xl font-bold text-[#854d0e] font-serif mb-1">+{{ totalPointsEarned }}</div>
@@ -527,6 +527,9 @@ const latestResultByReviewId = computed(() => {
 })
 
 const checkedCount = computed(() => latestResultByReviewId.value.size)
+const correctCount = computed(
+  () => Array.from(latestResultByReviewId.value.values()).filter((r) => r.result?.isCorrect).length,
+)
 const resolvedCount = computed(
   () => Array.from(latestResultByReviewId.value.values()).filter((r) => r.resolved).length,
 )
@@ -574,12 +577,14 @@ const getQuestionData = computed(() => {
 
 const hasLessonContent = computed(() => {
   const q = store.currentQuestion
-  return store.currentModule === 'READING' && (store.currentLessonContent || q?.lessonContent)
+  const parentType = q?.parentType || q?.question?.parentType
+  return (parentType === 'READING' || store.currentModule === 'READING') && (store.currentLessonContent || q?.lessonContent)
 })
 
 const hasAudio = computed(() => {
   const q = store.currentQuestion
-  return store.currentModule === 'LISTENING' && (store.currentAudioUrl || q?.audioUrl)
+  const parentType = q?.parentType || q?.question?.parentType
+  return (parentType === 'LISTENING' || store.currentModule === 'LISTENING') && (store.currentAudioUrl || q?.audioUrl)
 })
 
 const getLessonTitle = computed(() => {
@@ -818,8 +823,8 @@ const reloadSessionDetail = async () => {
 }
 
 const startSession = async (moduleType) => {
-  if (!['GRAMMAR', 'LISTENING'].includes(moduleType)) {
-    ElMessage.warning('Hiện tại chỉ hỗ trợ ôn tập câu sai cho Ngữ pháp và Nghe hiểu')
+  if (!['GRAMMAR', 'LISTENING', 'READING'].includes(moduleType)) {
+    ElMessage.warning('Hiện tại chỉ hỗ trợ ôn tập câu sai cho Ngữ pháp, Nghe hiểu và Đọc hiểu')
     return
   }
   await store.fetchSessionDetail(moduleType)

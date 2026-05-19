@@ -40,9 +40,9 @@
       >
         <div
           v-if="mode === 'full'"
-          class="w-full h-full overflow-y-auto custom-scrollbar p-3 md:p-6 bg-transparent relative"
+          class="w-full h-full overflow-y-auto custom-scrollbar p-3 md:p-6 bg-transparent relative learning-scroll-area"
         >
-          <div class="max-w-5xl mx-auto h-full pb-20">
+          <div class="max-w-5xl mx-auto min-h-full pb-28">
             <slot name="content-full"></slot>
           </div>
         </div>
@@ -51,14 +51,14 @@
           <div
             class="h-full overflow-y-auto custom-scrollbar border-r border-[#f0eee6] md:w-1/2 lg:w-5/12 bg-[#faf9f5] p-4 lg:p-6"
           >
-            <div class="max-w-3xl ml-auto w-full">
+            <div class="max-w-3xl ml-auto w-full pb-28">
                <slot name="content-left"></slot>
             </div>
           </div>
           <div
-            class="h-full overflow-y-auto custom-scrollbar md:w-1/2 lg:w-7/12 bg-transparent p-4 lg:p-6 pb-32"
+            class="h-full overflow-y-auto custom-scrollbar md:w-1/2 lg:w-7/12 bg-transparent p-4 lg:p-6 learning-scroll-area"
           >
-            <div class="max-w-3xl mr-auto w-full">
+            <div class="max-w-3xl mr-auto w-full pb-28">
               <slot name="content-right"></slot>
             </div>
           </div>
@@ -83,7 +83,7 @@
     </div>
 
     <footer
-      :class="['h-16 shrink-0 z-50 sticky bottom-0 flex items-center justify-between', footerClass || 'px-6 border-t border-[#f0eee6] bg-white/95 shadow-[0_-4px_20px_rgba(20,20,19,0.02)]']"
+      :class="['learning-action-bar shrink-0 z-50 flex items-center', footerClass || '']"
     >
       <slot name="footer"></slot>
     </footer>
@@ -165,6 +165,16 @@ const handleToggleSidebar = () => {
 </script>
 
 <style scoped>
+.learning-action-bar {
+  min-height: 4.5rem;
+  padding: 0.75rem 1rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f0eee6;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -6px 24px rgba(20, 20, 19, 0.06);
+}
+
 /* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;

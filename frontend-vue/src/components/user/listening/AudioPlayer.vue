@@ -13,6 +13,7 @@
         :key="audioKey"
         ref="audioRef"
         :src="fullAudioUrl"
+        crossorigin="anonymous"
         controls
         controlslist="nodownload"
         preload="metadata"
@@ -95,20 +96,10 @@ const getInputClass = (blankIndex) => {
 }
 
 // Compute full audio URL
+import { resolveMediaUrl } from '@/utils/media'
+
 const fullAudioUrl = computed(() => {
-  if (!props.audioUrl) return ''
-
-  const url = props.audioUrl.trim()
-
-  // If already full URL
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    return url
-  }
-
-  // Prepend backend base URL
-  const backendBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8980'
-  const cleanUrl = url.startsWith('/') ? url : `/${url}`
-  return `${backendBaseUrl}${cleanUrl}`
+  return resolveMediaUrl(props.audioUrl)
 })
 
 const formatDuration = computed(() => {

@@ -123,10 +123,14 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/auth/teacher/logout-all").authenticated()
 
                                                 // ========== USER ENDPOINTS ==========
-                                                .requestMatchers("/api/user/**").hasRole("USER")
+                                                .requestMatchers("/api/user/**", "/api/assessment/**").hasRole("USER")
 
                                                 // ========== TEACHER ENDPOINTS ==========
                                                 .requestMatchers("/api/teacher/**").hasRole("TEACHER")
+
+                                                // ========== OTHERS ==========
+                                                // Permit all non-API requests (Frontend routes)
+                                                .requestMatchers(request -> !request.getRequestURI().startsWith("/api/")).permitAll()
 
                                                 // All other requests need authentication
                                                 .anyRequest().authenticated())
@@ -139,13 +143,9 @@ public class SecurityConfig {
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
 
-                configuration.setAllowedOrigins(Arrays.asList(
-                                "http://localhost:5173",
-                                "http://localhost:3000",
-                                "http://localhost:8980"));
-
-                configuration.setAllowedMethods(Arrays.asList("*"));
-                configuration.setAllowedHeaders(Arrays.asList("*"));
+                configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+                configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
+                configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "Range", "Origin", "X-Requested-With"));
 
                 // Expose headers needed for audio streaming
                 configuration.setExposedHeaders(Arrays.asList(

@@ -68,7 +68,7 @@ public class AdminPremiumController {
     public ResponseEntity<CustomApiResponse<Map<String, Object>>> getPremiumRevenue() {
         List<Transaction> successfulTransactions = transactionRepository.findByStatus(TransactionStatus.SUCCESS);
         BigDecimal totalRevenue = successfulTransactions.stream()
-                .map(Transaction::getAmount)
+                .map(t -> t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, BigDecimal> revenueByDuration = new LinkedHashMap<>();
@@ -77,8 +77,9 @@ public class AdminPremiumController {
         }
 
         for (Transaction transaction : successfulTransactions) {
+            BigDecimal amount = transaction.getAmount() != null ? transaction.getAmount() : BigDecimal.ZERO;
             DurationBucket bucket = DurationBucket.fromDays(transaction.getPremiumDurationDays());
-            revenueByDuration.put(bucket.name(), revenueByDuration.get(bucket.name()).add(transaction.getAmount()));
+            revenueByDuration.put(bucket.name(), revenueByDuration.get(bucket.name()).add(amount));
         }
 
         Map<String, Object> revenue = new HashMap<>();

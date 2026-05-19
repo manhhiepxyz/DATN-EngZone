@@ -71,4 +71,8 @@ public interface UserQuestionReviewRepository extends JpaRepository<UserQuestion
             @Param("userId") Long userId,
             @Param("moduleType") ModuleType moduleType,
             org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM UserQuestionReview r WHERE r.parentType = :parentType AND r.parentId = :parentId")
+    void deleteAllByParent(@Param("parentType") com.manhhiepxyz.englishlearning.enums.ParentType parentType, @Param("parentId") Long parentId);
 }

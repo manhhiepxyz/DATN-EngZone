@@ -12,8 +12,8 @@
     <groupId>com.manhhiepxyz</groupId>
     <artifactId>englishlearning</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>English Zone</name>
-    <description>English Zone Web project for Spring Boot</description>
+    <name>EngZone</name>
+    <description>EngZone Web project for Spring Boot</description>
 
     <properties>
         <java.version>17</java.version>

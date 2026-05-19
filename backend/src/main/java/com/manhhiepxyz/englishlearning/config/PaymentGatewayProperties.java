@@ -12,7 +12,6 @@ public class PaymentGatewayProperties {
     private int defaultPremiumDurationDays = 30;
     private String frontendReturnUrl = "http://localhost:5173/user/upgrade";
     private VnpayProperties vnpay = new VnpayProperties();
-    private MomoProperties momo = new MomoProperties();
 
     @Data
     public static class VnpayProperties {
@@ -30,20 +29,5 @@ public class PaymentGatewayProperties {
         private int expireMinutes = 15;
     }
 
-    @Data
-    public static class MomoProperties {
-        private boolean enabled;
-        private String partnerCode;
-        private String accessKey;
-        private String secretKey;
-        private String endpoint = "https://test-payment.momo.vn/v2/gateway/api/create";
-        private String redirectUrl = "http://localhost:5173/user/upgrade";
-        private String ipnUrl = "http://localhost:8980/api/payments/callback/momo/ipn";
-        private String requestType = "captureWallet";
-        private String partnerName = "English Zone";
-        private String storeId = "EnglishZone";
-        private String lang = "vi";
-        private boolean autoCapture = true;
-        private String extraData = "";
-    }
+
 }

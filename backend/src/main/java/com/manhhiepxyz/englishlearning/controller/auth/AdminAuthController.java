@@ -23,9 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequiredArgsConstructor
 @Tag(name = "Admin Authentication", description = "APIs for admin authentication and account management")
 public class AdminAuthController {
-
     private final AuthService authService;
-
     /**
      * Đăng nhập ADMIN
      * POST /api/auth/admin/login
@@ -41,7 +39,6 @@ public class AdminAuthController {
         AuthResponse authResponse = authService.loginAdmin(request, ipAddress, userAgent);
         return ResponseEntity.ok(CustomApiResponse.success(authResponse, "Đăng nhập thành công!"));
     }
-
     /**
      * Tạo ADMIN account mới
      * POST /api/auth/admin/create
@@ -82,7 +79,6 @@ public class AdminAuthController {
         authService.verifyPasswordResetOtp(request.getEmail(), request.getOtp());
         return ResponseEntity.ok(CustomApiResponse.success("Xác thực OTP thành công!"));
     }
-
     /**
      * Reset password
      * POST /api/auth/admin/reset-password
@@ -93,7 +89,6 @@ public class AdminAuthController {
         authService.resetPassword(request.getEmail(), request.getNewPassword());
         return ResponseEntity.ok(CustomApiResponse.success("Đặt lại mật khẩu thành công!"));
     }
-
     /**
      * Logout
      * POST /api/auth/admin/logout
@@ -104,7 +99,6 @@ public class AdminAuthController {
         authService.logout(authHeader.substring(7));
         return ResponseEntity.ok(CustomApiResponse.success("Đăng xuất thành công!"));
     }
-
     /**
      * Logout all devices
      * POST /api/auth/admin/logout-all

@@ -40,7 +40,7 @@
               isCollapsed ? 'opacity-0 w-0' : 'opacity-100',
             ]"
           >
-            {{ isAdmin ? 'Admin Panel' : 'Teacher Panel' }}
+            {{ isAdmin ? 'Quản trị viên' : 'Giáo viên' }}
           </span>
         </div>
       </div>
@@ -84,6 +84,16 @@
             <el-icon><Microphone /></el-icon>
             <template #title>QL Nghe hiểu</template>
           </el-menu-item>
+
+          <el-menu-item
+            v-if="isAdmin"
+            index="/admin/flashcards"
+            class="menu-item-custom"
+          >
+            <el-icon><CollectionTag /></el-icon>
+            <template #title>QL Từ vựng</template>
+          </el-menu-item>
+
           <el-menu-item :index="aiImportPath" class="menu-item-custom">
             <el-icon><MagicStick /></el-icon>
             <template #title>AI Nhập liệu</template>
@@ -227,6 +237,7 @@ import {
   ShoppingCartFull,
   MagicStick,
   Aim,
+  CollectionTag,
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -289,6 +300,7 @@ const currentPageTitle = computed(() => {
     '/admin/grammar': 'Quản lý Ngữ pháp',
     '/admin/reading': 'Quản lý Bài đọc',
     '/admin/listening': 'Quản lý Nghe hiểu',
+    '/admin/flashcards': 'Quản lý Từ vựng',
     '/admin/level-assessment': 'Quản lý Level Assessment',
     '/teacher/grammar': 'Quản lý Ngữ pháp',
     '/teacher/reading': 'Quản lý Bài đọc',

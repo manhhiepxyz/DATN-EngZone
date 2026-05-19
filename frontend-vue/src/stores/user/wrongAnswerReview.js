@@ -174,7 +174,9 @@ async checkReview(reviewId, payload) {
     goToQuestion(index) {
       if (index >= 0 && index < this.currentQuestions.length) {
         this.currentQuestionIndex = index
-        this.currentQuestion = this.currentQuestions[index]
+        const question = this.currentQuestions[index]
+        this.currentQuestion = question
+        this.setLessonContentForQuestion(question)
       }
     },
 

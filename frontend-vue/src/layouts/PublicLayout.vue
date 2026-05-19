@@ -9,7 +9,7 @@
         <router-link to="/" class="flex items-center gap-2 no-underline group">
           <div class="w-8 h-8 rounded-lg bg-[var(--claude-terracotta)] flex items-center justify-center text-white font-black group-hover:scale-110 transition-transform">E</div>
           <span class="text-xl font-serif font-medium text-[var(--claude-near-black)] tracking-tight">
-            English<span class="text-[var(--claude-terracotta)]">Zone</span>
+            Eng<span class="text-[var(--claude-terracotta)]">Zone</span>
           </span>
         </router-link>
 
@@ -83,10 +83,10 @@
       <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="flex items-center gap-2">
           <div class="w-6 h-6 rounded bg-[var(--claude-terracotta)] flex items-center justify-center text-white text-[10px] font-black">E</div>
-          <span class="font-serif font-medium text-[var(--claude-near-black)] tracking-tight">English Zone</span>
+          <span class="font-serif font-medium text-[var(--claude-near-black)] tracking-tight">EngZone</span>
         </div>
         <p class="text-xs font-medium text-[var(--claude-olive-gray)]">
-          &copy; 2024 English Zone. Bảo lưu mọi quyền.
+          &copy; 2024 EngZone. Bảo lưu mọi quyền.
         </p>
       </div>
     </footer>

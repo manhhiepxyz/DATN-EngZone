@@ -396,7 +396,10 @@ const handleSubmit = async () => {
   })
 
   try {
-    await store.submitLevelAssessment(answers)
+    await store.submitLevelAssessment({
+      totalQuestions: store.totalQuestions,
+      answers: answers
+    })
     phase.value = 'result'
   } catch {}
 }

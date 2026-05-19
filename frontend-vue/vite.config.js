@@ -42,10 +42,14 @@ export default defineConfig({
       // clientPort: 5173  // Uncomment nếu cần
     },
 
-    // Proxy API requests
+    // Proxy API and Media requests
     proxy: {
       '/api': {
-        target: 'http://app:8980',
+        target: 'http://127.0.0.1:8980',
+        changeOrigin: true,
+      },
+      '/media': {
+        target: 'http://127.0.0.1:8980',
         changeOrigin: true,
       }
     }

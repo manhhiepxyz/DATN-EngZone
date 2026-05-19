@@ -15,7 +15,7 @@
         </div>
       </div>
 
-      <h2 class="text-2xl font-black text-gray-900 mb-3 leading-tight">Mở khóa English Zone Premium</h2>
+      <h2 class="text-2xl font-black text-gray-900 mb-3 leading-tight">Mở khóa EngZone Premium</h2>
       <p class="text-gray-500 mb-8 px-4 leading-relaxed">
         Tính năng này chỉ dành cho tài khoản <span class="text-blue-600 font-bold uppercase tracking-wider">Premium</span>. Hãy nâng cấp để tận hưởng trọn bộ công cụ học tập.
       </p>

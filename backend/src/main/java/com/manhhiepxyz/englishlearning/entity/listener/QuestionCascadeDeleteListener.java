@@ -8,6 +8,7 @@ import com.manhhiepxyz.englishlearning.entity.question.Question;
 import com.manhhiepxyz.englishlearning.enums.ParentType;
 import com.manhhiepxyz.englishlearning.repository.question.QuestionRepository;
 import com.manhhiepxyz.englishlearning.repository.question.TaskGroupRepository;
+import com.manhhiepxyz.englishlearning.repository.question.UserQuestionReviewRepository;
 import jakarta.persistence.PreRemove;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,12 +27,14 @@ public class QuestionCascadeDeleteListener {
     
     private static QuestionRepository questionRepository;
     private static TaskGroupRepository taskGroupRepository;
+    private static UserQuestionReviewRepository userQuestionReviewRepository;
     
     @Autowired
-    public void setRepositories(QuestionRepository questionRepo, TaskGroupRepository taskGroupRepo) {
+    public void setRepositories(QuestionRepository questionRepo, TaskGroupRepository taskGroupRepo, UserQuestionReviewRepository userReviewRepo) {
         QuestionCascadeDeleteListener.questionRepository = questionRepo;
         QuestionCascadeDeleteListener.taskGroupRepository = taskGroupRepo;
-        log.info("✅ QuestionCascadeDeleteListener initialized with Question & TaskGroup repositories");
+        QuestionCascadeDeleteListener.userQuestionReviewRepository = userReviewRepo;
+        log.info("✅ QuestionCascadeDeleteListener initialized with Question, TaskGroup, and UserReview repositories");
     }
     
     // =========================================================================
@@ -81,6 +84,12 @@ public class QuestionCascadeDeleteListener {
         }
         
         if (parentId == null) return;
+
+        // 0. Xóa UserQuestionReviews trước để tránh lỗi foreign key constraint
+        if (userQuestionReviewRepository != null) {
+            userQuestionReviewRepository.deleteAllByParent(parentType, parentId);
+            log.info("✅ Cascade deleted UserQuestionReviews for {} id={}", lessonTypeName, parentId);
+        }
 
         // 1. Xóa Questions (Câu hỏi lẻ)
         List<Question> questions = questionRepository

@@ -125,6 +125,15 @@ public class PaymentService {
                 .toList();
     }
 
+    public TransactionDto cancelUserTransaction(String transactionCode, Long userId) {
+        Transaction transaction = getUserTransaction(transactionCode, userId);
+        if (!TransactionStatus.PENDING.equals(transaction.getStatus())) {
+            throw new IllegalStateException("Chi co the huy giao dich dang cho thanh toan");
+        }
+        markTransactionFailure(transaction, null, "USER_CANCELLED", "Nguoi dung huy giao dich");
+        return mapToDto(transaction);
+    }
+
     public Transaction processSuccessfulTransaction(String transactionCode, int premiumDurationDays) {
         Transaction transaction = transactionRepository.findByTransactionCodeWithUser(transactionCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + transactionCode));
@@ -148,10 +157,29 @@ public class PaymentService {
         return markTransactionFailure(transaction, null, "MANUAL_FAILED", "Manual failure update");
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Transaction processGatewayCallback(PaymentGatewayCallbackResult callbackResult) {
+        log.info("Processing gateway callback for transaction: {}", callbackResult.getTransactionCode());
+
         Transaction transaction = transactionRepository.findByTransactionCodeWithUser(callbackResult.getTransactionCode())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Transaction not found: " + callbackResult.getTransactionCode()));
+
+        // If already success, just return it (idempotency)
+        if (TransactionStatus.SUCCESS.equals(transaction.getStatus())) {
+            log.info("Transaction {} already processed successfully, returning early.", transaction.getTransactionCode());
+            return transaction;
+        }
+
+        // Verification: Amount check (using compareTo for BigDecimal)
+        if (callbackResult.getAmount() != null && transaction.getAmount() != null) {
+            if (transaction.getAmount().compareTo(callbackResult.getAmount()) != 0) {
+                log.error("Transaction amount mismatch! DB: {}, Gateway: {}",
+                        transaction.getAmount(), callbackResult.getAmount());
+                return markTransactionFailure(transaction, callbackResult.getGatewayTransactionId(),
+                        "99", "Amount mismatch");
+            }
+        }
 
         if (callbackResult.isSuccess()) {
             return markTransactionSuccess(
@@ -195,8 +223,8 @@ public class PaymentService {
             String responseCode,
             String gatewayMessage) {
         if (TransactionStatus.SUCCESS.equals(transaction.getStatus())) {
-            updateGatewayMetadata(transaction, gatewayTransactionId, responseCode, gatewayMessage);
-            return transactionRepository.save(transaction);
+            log.info("Transaction {} was already successful.", transaction.getTransactionCode());
+            return transaction;
         }
 
         if (TransactionStatus.FAILED.equals(transaction.getStatus())) {

@@ -25,7 +25,7 @@ public class CreateTransactionRequest {
     private PremiumPackageType packageType;
 
     @NotNull(message = "Payment method is required")
-    @Schema(description = "Payment method (VNPAY, MOMO)", example = "VNPAY")
+    @Schema(description = "Payment method (VNPAY)", example = "VNPAY")
     private PaymentMethod paymentMethod;
 
     @Schema(description = "Premium duration in days", example = "30")

@@ -4,6 +4,7 @@ import com.manhhiepxyz.englishlearning.entity.payment.Transaction;
 import com.manhhiepxyz.englishlearning.enums.TransactionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,21 @@ import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+
+    @Query("SELECT t FROM Transaction t JOIN FETCH t.user ORDER BY t.createdAt DESC")
+    List<Transaction> findAllWithUser();
+
+    @Query("SELECT t FROM Transaction t JOIN FETCH t.user WHERE " +
+           "(:transactionCode IS NULL OR LOWER(t.transactionCode) LIKE LOWER(CONCAT('%', :transactionCode, '%'))) AND " +
+           "(:status IS NULL OR t.status = :status) AND " +
+           "(:startDate IS NULL OR t.createdAt >= :startDate) AND " +
+           "(:endDate IS NULL OR t.createdAt <= :endDate) " +
+           "ORDER BY t.createdAt DESC")
+    List<Transaction> findTransactionsFilteredList(
+            @Param("transactionCode") String transactionCode,
+            @Param("status") TransactionStatus status,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 
     @Query("SELECT t FROM Transaction t JOIN FETCH t.user WHERE t.id = :id")
     Optional<Transaction> findByIdWithUser(@Param("id") Long id);
@@ -47,11 +63,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findByStatusAndUserId(TransactionStatus status, Long userId);
 
     // Find successful transactions for a user
-    @Query("SELECT t FROM Transaction t WHERE t.user.id = :userId AND t.status = 'SUCCESS'")
+    @Query("SELECT t FROM Transaction t WHERE t.user.id = :userId AND t.status = com.manhhiepxyz.englishlearning.enums.TransactionStatus.SUCCESS")
     List<Transaction> findSuccessfulTransactionsByUserId(@Param("userId") Long userId);
 
     // Admin: Find all transactions with pagination
-    @Query("SELECT t FROM Transaction t JOIN FETCH t.user ORDER BY t.createdAt DESC")
+    @   EntityGraph(attributePaths = {"user"})
+    @Query("SELECT t FROM Transaction t")
     Page<Transaction> findAllTransactionsPage(Pageable pageable);
 
     // Admin: Count transactions by status
@@ -66,24 +83,29 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Page<Transaction> findByUserIdAndStatus(Long userId, TransactionStatus status, Pageable pageable);
 
     // Admin: Filtered search
-    @Query(value = "SELECT t FROM Transaction t JOIN FETCH t.user WHERE " +
+    @EntityGraph(attributePaths = {"user"})
+    @Query("SELECT t FROM Transaction t WHERE " +
            "(:transactionCode IS NULL OR LOWER(t.transactionCode) LIKE LOWER(CONCAT('%', :transactionCode, '%'))) AND " +
            "(:status IS NULL OR t.status = :status) AND " +
-           "(:paymentMethod IS NULL OR t.paymentMethod = :paymentMethod) AND " +
-           "(cast(:startDate as timestamp) IS NULL OR t.createdAt >= :startDate) AND " +
-           "(cast(:endDate as timestamp) IS NULL OR t.createdAt <= :endDate) " +
-           "ORDER BY t.createdAt DESC",
-           countQuery = "SELECT COUNT(t) FROM Transaction t WHERE " +
-           "(:transactionCode IS NULL OR LOWER(t.transactionCode) LIKE LOWER(CONCAT('%', :transactionCode, '%'))) AND " +
-           "(:status IS NULL OR t.status = :status) AND " +
-           "(:paymentMethod IS NULL OR t.paymentMethod = :paymentMethod) AND " +
-           "(cast(:startDate as timestamp) IS NULL OR t.createdAt >= :startDate) AND " +
-           "(cast(:endDate as timestamp) IS NULL OR t.createdAt <= :endDate)")
+           "(:startDate IS NULL OR t.createdAt >= :startDate) AND " +
+           "(:endDate IS NULL OR t.createdAt <= :endDate)")
     Page<Transaction> findAllFiltered(
             @Param("transactionCode") String transactionCode,
             @Param("status") TransactionStatus status,
-            @Param("paymentMethod") String paymentMethod,
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate,
             Pageable pageable);
+
+    @Query("SELECT t.status, COUNT(t), SUM(t.amount) " +
+           "FROM Transaction t WHERE " +
+           "(:transactionCode IS NULL OR LOWER(t.transactionCode) LIKE LOWER(CONCAT('%', :transactionCode, '%'))) AND " +
+           "(:status IS NULL OR t.status = :status) AND " +
+           "(:startDate IS NULL OR t.createdAt >= :startDate) AND " +
+           "(:endDate IS NULL OR t.createdAt <= :endDate) " +
+           "GROUP BY t.status")
+    List<Object[]> getTransactionStatistics(
+            @Param("transactionCode") String transactionCode,
+            @Param("status") TransactionStatus status,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 }

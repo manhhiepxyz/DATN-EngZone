@@ -130,7 +130,7 @@
           </div>
 
 
-          <!-- Theme toggle -->
+          <!-- Theme toggle
           <button
             @click="toggleTheme"
             class="w-9 h-9 flex items-center justify-center rounded-lg text-[#5e5d59] hover:bg-[#f0eee6] hover:text-[#141413] transition-colors"
@@ -138,7 +138,7 @@
             <el-icon :size="18">
               <component :is="isDark ? Moon : Sunny" />
             </el-icon>
-          </button>
+          </button> -->
 
           <!-- User dropdown -->
           <el-dropdown @command="handleCommand" trigger="click">
@@ -181,6 +181,12 @@
                   class="!rounded-md gap-2.5 text-sm !py-2"
                   ><el-icon><Lock /></el-icon>
                   Đổi mật khẩu</el-dropdown-item
+                >
+                <el-dropdown-item
+                  command="transactions"
+                  class="!rounded-md gap-2.5 text-sm !py-2"
+                  ><el-icon><Wallet /></el-icon>
+                  Lịch sử giao dịch</el-dropdown-item
                 >
                 <el-dropdown-item
                   v-if="currentUser?.role === 'ADMIN'"
@@ -235,6 +241,7 @@ import {
   Monitor,
   WarningFilled,
   ArrowDown,
+  Wallet,
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -250,8 +257,12 @@ const accountTier = computed(() => {
   return currentUser.value?.accountTier || 'FREE'
 })
 
+import { resolveMediaUrl } from '@/utils/media'
+
 const userAvatar = computed(() => {
-  if (currentUser.value?.avatarUrl) return currentUser.value.avatarUrl
+  if (currentUser.value?.avatarUrl) {
+    return resolveMediaUrl(currentUser.value.avatarUrl)
+  }
   const name = currentUser.value?.fullName || currentUser.value?.username
   return getAvatarUrl(name)
 })

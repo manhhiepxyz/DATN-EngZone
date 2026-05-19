@@ -37,47 +37,47 @@ public class AIServiceRouter {
         
         if (preferredProvider == AIProvider.GROQ) {
             try {
-                log.info("🚀 Attempting with Groq...");
+                log.info("Attempting with Groq...");
                 long startTime = System.currentTimeMillis();
                 String result = groqService.generateJSON(prompt);
                 long duration = System.currentTimeMillis() - startTime;
-                log.info("✅ Groq succeeded in {}ms", duration);
+                log.info("Groq succeeded in {}ms", duration);
                 return result;
             } catch (Exception e) {
-                log.warn("❌ Groq failed: {}", e.getMessage());
-                log.info("🔄 Falling back to Gemini...");
+                log.warn("Groq failed: {}", e.getMessage());
+                log.info("Falling back to Gemini...");
                 
                 try {
                     long startTime = System.currentTimeMillis();
                     String result = geminiService.generateJSON(prompt);
                     long duration = System.currentTimeMillis() - startTime;
-                    log.info("✅ Gemini (fallback) succeeded in {}ms", duration);
+                    log.info("Gemini (fallback) succeeded in {}ms", duration);
                     return result;
                 } catch (Exception geminiError) {
-                    log.error("❌ Gemini also failed: {}", geminiError.getMessage());
+                    log.error("Gemini also failed: {}", geminiError.getMessage());
                     throw geminiError;
                 }
             }
         } else {
             try {
-                log.info("🚀 Attempting with Gemini...");
+                log.info("Attempting with Gemini...");
                 long startTime = System.currentTimeMillis();
                 String result = geminiService.generateJSON(prompt);
                 long duration = System.currentTimeMillis() - startTime;
-                log.info("✅ Gemini succeeded in {}ms", duration);
+                log.info("Gemini succeeded in {}ms", duration);
                 return result;
             } catch (Exception e) {
-                log.warn("❌ Gemini failed: {}", e.getMessage());
-                log.info("🔄 Falling back to Groq...");
+                log.warn("Gemini failed: {}", e.getMessage());
+                log.info("Falling back to Groq...");
                 
                 try {
                     long startTime = System.currentTimeMillis();
                     String result = groqService.generateJSON(prompt);
                     long duration = System.currentTimeMillis() - startTime;
-                    log.info("✅ Groq (fallback) succeeded in {}ms", duration);
+                    log.info("Groq (fallback) succeeded in {}ms", duration);
                     return result;
                 } catch (Exception groqError) {
-                    log.error("❌ Groq also failed: {}", groqError.getMessage());
+                    log.error("Groq also failed: {}", groqError.getMessage());
                     throw groqError;
                 }
             }

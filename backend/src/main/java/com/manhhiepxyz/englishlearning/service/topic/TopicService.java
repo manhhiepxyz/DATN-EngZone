@@ -41,6 +41,7 @@ public class TopicService {
     private final ListeningLessonRepository listeningLessonRepository;
     private final QuestionRepository questionRepository;
     private final TaskGroupRepository taskGroupRepository;
+    private final com.manhhiepxyz.englishlearning.repository.question.UserQuestionReviewRepository userQuestionReviewRepository;
 
     // ==================== 0. GET TOPICS ====================
 
@@ -163,18 +164,21 @@ public class TopicService {
 
         List<GrammarLesson> grammarLessons = grammarLessonRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
         for (GrammarLesson lesson : grammarLessons) {
+            userQuestionReviewRepository.deleteAllByParent(ParentType.GRAMMAR, lesson.getId());
             questionRepository.deleteAllByParent(ParentType.GRAMMAR, lesson.getId());
             taskGroupRepository.deleteAllByParent(ParentType.GRAMMAR, lesson.getId());
         }
 
         List<ReadingLesson> readingLessons = readingLessonRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
         for (ReadingLesson lesson : readingLessons) {
+            userQuestionReviewRepository.deleteAllByParent(ParentType.READING, lesson.getId());
             questionRepository.deleteAllByParent(ParentType.READING, lesson.getId());
             taskGroupRepository.deleteAllByParent(ParentType.READING, lesson.getId());
         }
 
         List<ListeningLesson> listeningLessons = listeningLessonRepository.findByTopicIdOrderByOrderIndexAsc(topicId);
         for (ListeningLesson lesson : listeningLessons) {
+            userQuestionReviewRepository.deleteAllByParent(ParentType.LISTENING, lesson.getId());
             questionRepository.deleteAllByParent(ParentType.LISTENING, lesson.getId());
             taskGroupRepository.deleteAllByParent(ParentType.LISTENING, lesson.getId());
         }
@@ -281,7 +285,7 @@ public class TopicService {
                 .isAssessment(topic.getIsAssessment())
                 .createdAt(topic.getCreatedAt())
                 .updatedAt(topic.getUpdatedAt())
-                .lessonCount((int) lessonCount)
+                .totalLessons((int) lessonCount)
                 .teacherCount(0)
                 .build();
     }

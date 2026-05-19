@@ -7,12 +7,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
  * ✅ IMPROVED: Gemini Service with retry logic
@@ -120,6 +124,125 @@ public class GeminiService {
         }
 
         return extractTextFromResponse(response.body());
+    }
+
+    public void streamGenerate(Map<String, Object> requestBody,
+                               Consumer<String> onChunk,
+                               Runnable onComplete,
+                               Consumer<Exception> onError) {
+        requestBody.putIfAbsent("generationConfig", Map.of(
+                "temperature", aiConfig.getGemini().getTemperature(),
+                "maxOutputTokens", 4096));
+
+        String primaryModel = aiConfig.getGemini().getModel();
+        String fallbackModel = aiConfig.getGemini().getFallbackModel();
+        List<String> modelsToTry = new ArrayList<>();
+        modelsToTry.add(primaryModel);
+        if (fallbackModel != null && !fallbackModel.isBlank()
+                && !fallbackModel.equalsIgnoreCase(primaryModel)) {
+            modelsToTry.add(fallbackModel);
+        }
+
+        int maxRetriesPerModel = 3;
+        long waitMs = 2000;
+        Exception lastError = null;
+
+        for (String model : modelsToTry) {
+            for (int attempt = 1; attempt <= maxRetriesPerModel; attempt++) {
+                try {
+                    streamGenerateOnce(model, requestBody, onChunk);
+                    onComplete.run();
+                    return;
+                } catch (Exception e) {
+                    lastError = e;
+                    if (!isRetryableGeminiError(e) || attempt >= maxRetriesPerModel) {
+                        break;
+                    }
+                    log.warn("Gemini stream {} attempt {}/{} failed: {}",
+                            model, attempt, maxRetriesPerModel, e.getMessage());
+                    try {
+                        Thread.sleep(waitMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        onError.accept(new Exception("Đã hủy yêu cầu AI", ie));
+                        return;
+                    }
+                    waitMs = Math.min(waitMs * 2, 15000);
+                }
+            }
+            waitMs = 2000;
+        }
+
+        log.error("Gemini streaming exhausted retries for models {}", modelsToTry);
+        onError.accept(lastError != null ? lastError : new Exception("Gemini streaming failed"));
+    }
+
+    private void streamGenerateOnce(String model,
+                                    Map<String, Object> requestBody,
+                                    Consumer<String> onChunk) throws Exception {
+        String url = String.format(
+                "https://generativelanguage.googleapis.com/%s/models/%s:streamGenerateContent?alt=sse&key=%s",
+                aiConfig.getGemini().getVersion(),
+                model,
+                aiConfig.getGemini().getApiKey());
+
+        String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(120))
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        log.debug("Streaming Gemini API with model: {}", model);
+        HttpResponse<InputStream> response = httpClient.send(request,
+                HttpResponse.BodyHandlers.ofInputStream());
+
+        if (response.statusCode() != 200) {
+            String errorBody = new String(response.body().readAllBytes());
+            throw new Exception("Gemini API error (" + response.statusCode() + "): " + errorBody);
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(response.body()))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("data: ") && !line.equals("data: [done]")) {
+                    String json = line.substring(6).trim();
+                    if (json.isEmpty()) continue;
+                    try {
+                        JsonNode root = objectMapper.readTree(json);
+                        JsonNode candidates = root.path("candidates");
+                        if (candidates.isArray() && !candidates.isEmpty()) {
+                            JsonNode textNode = candidates.get(0)
+                                    .path("content")
+                                    .path("parts").get(0)
+                                    .path("text");
+                            if (!textNode.isMissingNode()) {
+                                onChunk.accept(textNode.asText());
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.warn("Failed to parse SSE chunk: {}", json, e);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isRetryableGeminiError(Exception e) {
+        if (e == null || e.getMessage() == null) {
+            return false;
+        }
+        String msg = e.getMessage().toLowerCase();
+        return msg.contains("503")
+                || msg.contains("429")
+                || msg.contains("500")
+                || msg.contains("502")
+                || msg.contains("504")
+                || msg.contains("unavailable")
+                || msg.contains("overloaded")
+                || msg.contains("high demand");
     }
 
     private String extractTextFromResponse(String responseBody) throws Exception {

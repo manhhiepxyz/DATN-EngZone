@@ -82,7 +82,7 @@
       </div>
 
       <p class="text-center text-xs text-gray-400 mt-6">
-        &copy; 2025 English Zone Platform. Admin Access Only.
+        &copy; 2025 EngZone Platform. Admin Access Only.
       </p>
     </div>
   </div>
